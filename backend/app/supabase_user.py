@@ -56,3 +56,33 @@ class UserSupabase:
             await self._request(
                 "POST", "/rest/v1/file_chunks", json=chunks[start : start + 200], headers={"Prefer": "return=minimal"}
             )
+
+    # ---- Generic table access for the assistant's tools ----
+
+    async def select(self, table: str, params: dict) -> list[dict]:
+        response = await self._request("GET", f"/rest/v1/{table}", params=params)
+        return response.json()
+
+    async def insert(self, table: str, row: dict) -> dict:
+        response = await self._request(
+            "POST", f"/rest/v1/{table}", json=row, headers={"Prefer": "return=representation"}
+        )
+        return response.json()[0]
+
+    async def update(self, table: str, record_id: str, values: dict) -> dict | None:
+        response = await self._request(
+            "PATCH",
+            f"/rest/v1/{table}",
+            params={"id": f"eq.{record_id}"},
+            json=values,
+            headers={"Prefer": "return=representation"},
+        )
+        rows = response.json()
+        return rows[0] if rows else None
+
+    async def delete(self, table: str, record_id: str) -> None:
+        await self._request("DELETE", f"/rest/v1/{table}", params={"id": f"eq.{record_id}"})
+
+    async def rpc(self, function: str, args: dict) -> list[dict]:
+        response = await self._request("POST", f"/rest/v1/rpc/{function}", json=args)
+        return response.json()

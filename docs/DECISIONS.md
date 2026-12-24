@@ -31,3 +31,8 @@ Choices made while the user was away (2026-12-25, overnight run). Each one is ea
 | 25 | 6 | Files uploaded to "Unsorted files" get an AI course suggestion (Haiku 5.5), offered as a one-tap move | Spec: AI guesses the course; the user stays in control |
 | 26 | 6 | The iOS share sheet ("Share to UniPilot") is not built yet | It needs an Expo development build, which needs the Apple Developer account |
 | 27 | 6 | Files live in a private Storage bucket under each user's folder; they are opened through 10-minute signed links | Nothing is publicly reachable |
+| 28 | 7 | The chat assistant runs on Claude Haiku 5.5 with a manual tool loop (max 8 tool rounds per message) | Cheapest model for frequent use; keeps the monthly AI cost inside the budget |
+| 29 | 7 | Each message carries a fresh snapshot of the semester (courses, class times, grade parts, absences, assessments from the last 30 days on, memories) instead of letting the AI query table by table | One round trip, fewer tool calls, and the history prefix stays cacheable |
+| 30 | 7 | The assistant can add exams/homework, class times, holidays, attendance and memories directly (with Undo); scores, edits and deletes are proposals with Confirm / Cancel | Spec decision: creating is free, changing/deleting needs confirmation |
+| 31 | 7 | Chat history is stored as plain text messages; tool calls inside a turn are not replayed in later turns | Simpler and cheaper; the context snapshot already reflects any changes |
+| 32 | 7 | Profile shows "AI cost this month" from the usage log and the assistant's memories, each deletable | Spec: in-app spend tracking and viewable memory |

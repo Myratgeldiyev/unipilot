@@ -1,12 +1,14 @@
 import logging
 from datetime import date
 from functools import lru_cache
-from typing import Annotated
+from typing import Annotated, Literal
 
 import anthropic
 import httpx
 from fastapi import Depends, FastAPI, File, HTTPException, UploadFile, status
+from pydantic import BaseModel, Field
 
+from app.assistant import ChatError, cancel_action, confirm_action, run_chat, undo_action
 from app.auth import CurrentUser, current_user
 from app.config import settings
 from app.extraction import DocumentKind, ExtractionError, Usage, extract
@@ -101,3 +103,46 @@ async def index_course_file(
     for feature, usage in usages:
         await record_usage(user, feature, usage)
     return result
+
+
+class ChatRequest(BaseModel):
+    message: str = Field(max_length=4000)
+    conversation_id: str | None = None
+
+
+@app.post("/chat")
+async def chat(
+    body: ChatRequest,
+    user: Annotated[CurrentUser, Depends(current_user)],
+    supabase: Annotated[UserSupabase, Depends(user_supabase)],
+    client: Annotated[anthropic.AsyncAnthropic, Depends(anthropic_client)],
+) -> dict:
+    try:
+        result, usage = await run_chat(client, supabase, body.conversation_id, body.message, date.today())
+    except ChatError as error:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)) from error
+    except SupabaseError as error:
+        logger.warning("Supabase call failed during chat: %s", error)
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, "Could not reach your data. Try again.") from error
+    await record_usage(user, "chat", usage)
+    return result
+
+
+ACTION_HANDLERS = {"confirm": confirm_action, "cancel": cancel_action, "undo": undo_action}
+
+
+@app.post("/chat/actions/{action_id}/{verb}")
+async def resolve_action(
+    action_id: str,
+    verb: Literal["confirm", "cancel", "undo"],
+    supabase: Annotated[UserSupabase, Depends(user_supabase)],
+) -> dict:
+    """Confirm or cancel a change the assistant proposed, or undo one it made."""
+    try:
+        return await ACTION_HANDLERS[verb](supabase, action_id)
+    except LookupError as error:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Action not found.") from error
+    except ChatError as error:
+        raise HTTPException(status.HTTP_409_CONFLICT, str(error)) from error
+    except SupabaseError as error:
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, "Could not reach your data. Try again.") from error

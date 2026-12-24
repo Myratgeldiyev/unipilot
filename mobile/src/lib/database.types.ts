@@ -15,6 +15,94 @@ export type Database = {
   }
   public: {
     Tables: {
+      ai_actions: {
+        Row: {
+          conversation_id: string | null
+          created_at: string
+          id: string
+          message_id: string | null
+          operation: Database["public"]["Enums"]["ai_action_operation"]
+          payload: Json
+          previous: Json | null
+          record_id: string | null
+          resolved_at: string | null
+          status: Database["public"]["Enums"]["ai_action_status"]
+          summary: string
+          table_name: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          conversation_id?: string | null
+          created_at?: string
+          id?: string
+          message_id?: string | null
+          operation: Database["public"]["Enums"]["ai_action_operation"]
+          payload?: Json
+          previous?: Json | null
+          record_id?: string | null
+          resolved_at?: string | null
+          status: Database["public"]["Enums"]["ai_action_status"]
+          summary: string
+          table_name: string
+          user_id?: string
+        }
+        Update: {
+          conversation_id?: string | null
+          created_at?: string
+          id?: string
+          message_id?: string | null
+          operation?: Database["public"]["Enums"]["ai_action_operation"]
+          payload?: Json
+          previous?: Json | null
+          record_id?: string | null
+          resolved_at?: string | null
+          status?: Database["public"]["Enums"]["ai_action_status"]
+          summary?: string
+          table_name?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_actions_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_actions_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "chat_messages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ai_memories: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          content: string
+          created_at?: string
+          id?: string
+          user_id?: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+
+        ]
+      }
       ai_usage: {
         Row: {
           cost_usd: number
@@ -208,6 +296,72 @@ export type Database = {
             referencedRelation: "courses"
             referencedColumns: ["id"]
           },
+        ]
+      }
+      chat_messages: {
+        Row: {
+          citations: Json
+          content: string
+          conversation_id: string
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["chat_role"]
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          citations?: Json
+          content: string
+          conversation_id: string
+          created_at?: string
+          id?: string
+          role: Database["public"]["Enums"]["chat_role"]
+          user_id?: string
+        }
+        Update: {
+          citations?: Json
+          content?: string
+          conversation_id?: string
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["chat_role"]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_messages_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      conversations: {
+        Row: {
+          created_at: string
+          id: string
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+
         ]
       }
       course_files: {
@@ -528,6 +682,8 @@ export type Database = {
       }
     }
     Enums: {
+      ai_action_operation: "create" | "update" | "delete"
+      ai_action_status: "pending" | "applied" | "cancelled" | "undone"
       assessment_kind:
         | "exam"
         | "homework"
@@ -536,6 +692,7 @@ export type Database = {
         | "quiz"
         | "other"
       attendance_status: "attended" | "absent"
+      chat_role: "user" | "assistant"
       file_status: "uploaded" | "indexing" | "indexed" | "failed"
       grade_component_kind:
         | "midterm"
@@ -658,8 +815,11 @@ export type Enums<
 export const Constants = {
   public: {
     Enums: {
+      ai_action_operation: ["create", "update", "delete"],
+      ai_action_status: ["pending", "applied", "cancelled", "undone"],
       assessment_kind: ["exam", "homework", "project", "lab", "quiz", "other"],
       attendance_status: ["attended", "absent"],
+      chat_role: ["user", "assistant"],
       file_status: ["uploaded", "indexing", "indexed", "failed"],
       grade_component_kind: [
         "midterm",

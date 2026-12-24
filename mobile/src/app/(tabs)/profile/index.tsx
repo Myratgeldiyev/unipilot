@@ -6,6 +6,8 @@ import { ListRow, ListSection } from '@/components/ui/list';
 import { Screen } from '@/components/ui/screen';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { displayNameOf, signOut, useSession } from '@/lib/auth';
+import { useMemories, useMonthlySpend } from '@/lib/chat';
+import { formatCost } from '@/lib/chat-format';
 import { useActiveSemester } from '@/lib/data';
 import { checkInNotificationsEnabled, setCheckInNotificationsEnabled } from '@/lib/notifications';
 import { parseISODate } from '@/lib/schedule';
@@ -27,6 +29,8 @@ export default function ProfileScreen() {
   const { preference, setPreference } = useThemePreference();
   const { data: semester } = useActiveSemester();
   const [checkIns, setCheckIns] = useState(checkInNotificationsEnabled);
+  const { data: memories = [] } = useMemories();
+  const { data: spend } = useMonthlySpend();
 
   async function toggleCheckIns(next: boolean) {
     const enabled = await setCheckInNotificationsEnabled(next);
@@ -66,6 +70,19 @@ export default function ProfileScreen() {
           title="Import Academic Calendar"
           chevron
           onPress={() => router.push({ pathname: '/import-document', params: { kind: 'academic_calendar' } })}
+        />
+      </ListSection>
+
+      <ListSection header="Assistant" footer="AI cost is tracked per call. The plan is about $5–15 a month.">
+        <ListRow
+          title="Assistant Memory"
+          value={memories.length ? String(memories.length) : undefined}
+          chevron
+          onPress={() => router.push('/profile/memory')}
+        />
+        <ListRow
+          title="AI cost this month"
+          value={spend ? `${formatCost(spend.usd)} · ${spend.calls} call${spend.calls === 1 ? '' : 's'}` : '—'}
         />
       </ListSection>
 

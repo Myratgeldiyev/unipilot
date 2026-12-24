@@ -4,6 +4,7 @@ import type {
   ScheduleExtraction,
   SyllabusExtraction,
 } from './document-import';
+import type { AiAction, ChatMessage } from './chat-format';
 import { supabase } from './supabase';
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL;
@@ -66,4 +67,25 @@ export async function extractDocument<K extends DocumentKind>(kind: K, file: Pic
   const response = await post(`/extract/${kind}`, { body: form });
   const body = (await response.json()) as { data: Extractions[K] };
   return body.data;
+}
+
+export type ChatResult = {
+  conversation_id: string;
+  message: ChatMessage;
+  actions: AiAction[];
+};
+
+/** Send a message to the assistant. Starts a new conversation when conversationId is null. */
+export async function sendChat(message: string, conversationId: string | null): Promise<ChatResult> {
+  const response = await post('/chat', {
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ message, conversation_id: conversationId }),
+  });
+  return (await response.json()) as ChatResult;
+}
+
+/** Confirm or cancel a change the assistant proposed, or undo one it made. */
+export async function resolveAction(actionId: string, verb: 'confirm' | 'cancel' | 'undo'): Promise<AiAction> {
+  const response = await post(`/chat/actions/${actionId}/${verb}`, {});
+  return (await response.json()) as AiAction;
 }
