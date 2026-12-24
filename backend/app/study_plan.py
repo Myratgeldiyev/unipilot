@@ -81,9 +81,12 @@ async def make_study_plan(
     if exam_at.date() <= today:
         raise PlanError("This exam is today or already over.")
 
-    course = (await supabase.select("courses", {"id": f"eq.{exam['course_id']}", "select": "id,name,code"}))[0]
+    course = (await supabase.select("courses", {"id": f"eq.{exam['course_id']}", "select": "id,name,code,semester_id"}))[0]
+    # Only this semester's classes block study time; archived semesters' classes don't.
+    semester_courses = await supabase.select("courses", {"semester_id": f"eq.{course['semester_id']}", "select": "id"})
     sessions = await supabase.select(
-        "course_sessions", {"select": "weekday,start_time,end_time,course_id"}
+        "course_sessions",
+        {"course_id": f"in.({','.join(c['id'] for c in semester_courses)})", "select": "weekday,start_time,end_time,course_id"},
     )
     other_study = await supabase.select(
         "study_sessions",

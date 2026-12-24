@@ -230,3 +230,38 @@ async def test_chat_sends_earlier_messages_as_history():
 async def test_empty_message_is_rejected():
     with pytest.raises(ChatError):
         await run_chat(FakeClaude(), FakeSupabase(base_tables()), None, "   ", date(2027, 3, 1))
+
+
+class FailingClaude:
+    def __init__(self, error):
+        self.error = error
+        self.messages = self
+
+    async def create(self, **kwargs):
+        raise self.error
+
+
+def connection_error():
+    import anthropic
+    import httpx
+
+    return anthropic.APIConnectionError(request=httpx.Request("POST", "https://api.anthropic.com/v1/messages"))
+
+
+@pytest.mark.asyncio
+async def test_failed_first_message_leaves_no_empty_chat():
+    supabase = FakeSupabase(base_tables())
+    with pytest.raises(ChatError, match="connection"):
+        await run_chat(FailingClaude(connection_error()), supabase, None, "Hello", date(2027, 3, 1))
+    assert supabase.tables.get("conversations") == []
+
+
+@pytest.mark.asyncio
+async def test_failed_reply_removes_the_unanswered_message():
+    tables = base_tables()
+    tables["conversations"] = [{"id": "c1", "title": "Old"}]
+    tables["chat_messages"] = [{"id": "m1", "conversation_id": "c1", "role": "user", "content": "Hi"}]
+    supabase = FakeSupabase(tables)
+    with pytest.raises(ChatError):
+        await run_chat(FailingClaude(connection_error()), supabase, "c1", "Again", date(2027, 3, 1))
+    assert [m["content"] for m in supabase.tables["chat_messages"]] == ["Hi"]

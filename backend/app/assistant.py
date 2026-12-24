@@ -121,6 +121,7 @@ async def run_chat(
     if not message:
         raise ChatError("Type a message first.")
 
+    created_conversation = conversation_id is None
     if conversation_id is None:
         conversation = await supabase.insert("conversations", {"title": message[:60]})
         conversation_id = conversation["id"]
@@ -131,7 +132,9 @@ async def run_chat(
          "limit": str(HISTORY_MESSAGES)},
     )
     history.reverse()
-    await supabase.insert("chat_messages", {"conversation_id": conversation_id, "role": "user", "content": message})
+    user_message = await supabase.insert(
+        "chat_messages", {"conversation_id": conversation_id, "role": "user", "content": message}
+    )
 
     context, semester, timezone = await build_context(supabase, today)
     tools = AssistantTools(supabase, conversation_id, timezone, semester["id"] if semester else None)
@@ -173,11 +176,16 @@ async def run_chat(
                 if block.type == "tool_use"
             ]
             messages.append({"role": "user", "content": results})
-    except anthropic.RateLimitError as error:
-        raise ChatError("The assistant is busy right now. Try again in a minute.") from error
-    except anthropic.APIConnectionError as error:
-        raise ChatError("Could not reach the assistant. Check your connection.") from error
-    except anthropic.APIStatusError as error:
+    except anthropic.APIError as error:
+        # Roll back so a retry doesn't duplicate the message or leave an empty chat behind.
+        if created_conversation:
+            await supabase.delete("conversations", conversation_id)
+        else:
+            await supabase.delete("chat_messages", user_message["id"])
+        if isinstance(error, anthropic.RateLimitError):
+            raise ChatError("The assistant is busy right now. Try again in a minute.") from error
+        if isinstance(error, anthropic.APIConnectionError):
+            raise ChatError("Could not reach the assistant. Check your connection.") from error
         raise ChatError("The assistant ran into a problem. Try again.") from error
 
     if response is not None and response.stop_reason == "refusal":

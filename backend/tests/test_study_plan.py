@@ -51,8 +51,14 @@ def tables(due_at="2027-03-10T07:00:00+00:00"):
     return {
         "profiles": [{"timezone": "Europe/Istanbul"}],
         "assessments": [{"id": "mid", "course_id": "calc", "title": "Midterm", "due_at": due_at}],
-        "courses": [{"id": "calc", "name": "Calculus I", "code": "MATH 101"}],
-        "course_sessions": [{"weekday": 1, "start_time": "09:00:00", "end_time": "10:50:00", "course_id": "calc"}],
+        "courses": [
+            {"id": "calc", "name": "Calculus I", "code": "MATH 101", "semester_id": "sem"},
+            {"id": "old", "name": "Old Course", "code": None, "semester_id": "archived"},
+        ],
+        "course_sessions": [
+            {"weekday": 1, "start_time": "09:00:00", "end_time": "10:50:00", "course_id": "calc"},
+            {"weekday": 2, "start_time": "13:00:00", "end_time": "14:50:00", "course_id": "old"},
+        ],
         "study_sessions": [],
         "ai_memories": [{"content": "Studies best in the evening"}],
         "course_files": [{"id": "f1", "course_id": "calc", "status": "indexed", "name": "Lecture 4.pdf", "page_count": 30}],
@@ -72,6 +78,7 @@ async def test_plan_uses_context_and_returns_clean_sessions():
     assert planner.calls[0]["model"] == PLAN_MODEL
     for expected in ("Monday 09:00–10:50", "Studies best in the evening", "Lecture 4.pdf", "9 days left"):
         assert expected in prompt
+    assert "Tuesday 13:00" not in prompt  # archived semester's class is ignored
     assert usage.input_tokens == 2000
 
 
