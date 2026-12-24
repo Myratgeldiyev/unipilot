@@ -7,11 +7,13 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { HeaderButton } from '@/components/ui/header-button';
 import { ListRow, ListSection } from '@/components/ui/list';
 import { Screen } from '@/components/ui/screen';
-import { useSchedule } from '@/lib/data';
+import { absenceCount } from '@/lib/attendance';
+import { useAttendance, useSchedule } from '@/lib/data';
 import { DEFAULT_COURSE_COLOR } from '@/theme';
 
 export default function CoursesScreen() {
   const { semester, courses, sessions, isLoading } = useSchedule();
+  const { data: records = [] } = useAttendance();
 
   return (
     <Screen>
@@ -37,9 +39,11 @@ export default function CoursesScreen() {
         <ListSection header={semester.name}>
           {courses.map((course) => {
             const count = sessions.filter((session) => session.course_id === course.id).length;
+            const absences = absenceCount(records, course.id);
             const subtitle = [
               course.code,
               count === 0 ? 'No class times yet' : `${count} class${count === 1 ? '' : 'es'} a week`,
+              absences > 0 ? `${absences}/${course.absence_limit} absences` : null,
             ]
               .filter(Boolean)
               .join(' · ');

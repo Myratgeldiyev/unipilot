@@ -1,5 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 
+import type { AttendanceRecord } from './attendance';
 import type { TablesInsert, TablesUpdate } from './database.types';
 import { queryClient } from './query-client';
 import type { Course, CourseSession, Semester, SemesterPeriod } from './schedule';
@@ -11,9 +12,10 @@ export const queryKeys = {
   periods: (semesterId: string) => ['periods', semesterId] as const,
   courses: (semesterId: string) => ['courses', semesterId] as const,
   sessions: ['sessions'] as const,
+  attendance: ['attendance'] as const,
 };
 
-async function currentUserId(): Promise<string> {
+export async function currentUserId(): Promise<string> {
   const { data } = await supabase.auth.getSession();
   const id = data.session?.user.id;
   if (!id) throw new Error('You are signed out. Sign in again to save changes.');
@@ -165,5 +167,41 @@ export function useDeleteSession() {
       unwrapMaybe(await supabase.from('course_sessions').delete().eq('id', id));
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.sessions }),
+  });
+}
+
+// ---- Attendance ----
+
+export function useAttendance() {
+  return useQuery({
+    queryKey: queryKeys.attendance,
+    queryFn: async (): Promise<AttendanceRecord[]> =>
+      unwrap(await supabase.from('attendance_records').select('*').order('occurred_on', { ascending: false })),
+  });
+}
+
+export type AttendanceInput = Pick<AttendanceRecord, 'course_id' | 'session_id' | 'occurred_on' | 'status'>;
+
+/** Insert or change the answer for one class meeting. Also used by notification actions. */
+export async function recordAttendance(input: AttendanceInput) {
+  const user_id = await currentUserId();
+  unwrapMaybe(
+    await supabase
+      .from('attendance_records')
+      .upsert({ ...input, user_id }, { onConflict: 'session_id,occurred_on' }),
+  );
+  await queryClient.invalidateQueries({ queryKey: queryKeys.attendance });
+}
+
+export function useRecordAttendance() {
+  return useMutation({ mutationFn: recordAttendance });
+}
+
+export function useClearAttendance() {
+  return useMutation({
+    mutationFn: async (id: string) => {
+      unwrapMaybe(await supabase.from('attendance_records').delete().eq('id', id));
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.attendance }),
   });
 }

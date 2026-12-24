@@ -67,7 +67,7 @@ export function ListRow({
   const content = (
     <View style={styles.row}>
       {leading}
-      <View style={subtitle ? styles.stacked : styles.title}>
+      <View style={subtitle || !value ? styles.stacked : styles.title}>
         <Text color={destructive ? 'destructive' : 'label'} numberOfLines={1}>
           {title}
         </Text>

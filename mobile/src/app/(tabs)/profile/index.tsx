@@ -1,11 +1,13 @@
 import { router } from 'expo-router';
-import { Alert, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { Alert, StyleSheet, Switch, View } from 'react-native';
 
 import { ListRow, ListSection } from '@/components/ui/list';
 import { Screen } from '@/components/ui/screen';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { displayNameOf, signOut, useSession } from '@/lib/auth';
 import { useActiveSemester } from '@/lib/data';
+import { checkInNotificationsEnabled, setCheckInNotificationsEnabled } from '@/lib/notifications';
 import { parseISODate } from '@/lib/schedule';
 import { radius, spacing, useColors } from '@/theme';
 import { useThemePreference, type ThemePreference } from '@/theme/appearance';
@@ -24,6 +26,15 @@ export default function ProfileScreen() {
   const { session } = useSession();
   const { preference, setPreference } = useThemePreference();
   const { data: semester } = useActiveSemester();
+  const [checkIns, setCheckIns] = useState(checkInNotificationsEnabled);
+
+  async function toggleCheckIns(next: boolean) {
+    const enabled = await setCheckInNotificationsEnabled(next);
+    setCheckIns(enabled);
+    if (next && !enabled) {
+      Alert.alert('Notifications are off', 'Allow notifications for UniPilot in the Settings app to get class check-ins.');
+    }
+  }
   const colors = useColors();
 
   function confirmSignOut() {
@@ -51,6 +62,15 @@ export default function ProfileScreen() {
         ) : (
           <ListRow title="Set Up Semester" chevron onPress={() => router.push('/semester-form')} />
         )}
+      </ListSection>
+
+      <ListSection
+        header="Notifications"
+        footer="When a class ends, UniPilot asks whether you attended. Answer right from the notification.">
+        <ListRow
+          title="Class check-ins"
+          accessory={<Switch value={checkIns} onValueChange={toggleCheckIns} trackColor={{ true: colors.success }} />}
+        />
       </ListSection>
 
       <ListSection header="Appearance" footer="System follows your iPhone's light or dark setting.">

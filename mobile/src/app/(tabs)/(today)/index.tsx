@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 
+import { CheckInRow } from '@/components/check-in-row';
 import { ClassRow } from '@/components/class-row';
 import { SemesterPrompt } from '@/components/semester-prompt';
 import { Button } from '@/components/ui/button';
@@ -9,7 +10,8 @@ import { ListSection } from '@/components/ui/list';
 import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
 import { displayNameOf, useSession } from '@/lib/auth';
-import { useSchedule } from '@/lib/data';
+import { pendingCheckIns } from '@/lib/attendance';
+import { useAttendance, useRecordAttendance, useSchedule } from '@/lib/data';
 import { greetingFor } from '@/lib/greeting';
 import { addDays, cancellingPeriodOn, classStatus, classesOn, toISODate } from '@/lib/schedule';
 import { spacing } from '@/theme';
@@ -25,6 +27,9 @@ export default function TodayScreen() {
   const tomorrowDate = addDays(now, 1);
   const tomorrow = classesOn(tomorrowDate, schedule);
   const cancelled = cancellingPeriodOn(toISODate(now), schedule.periods);
+  const { data: records = [] } = useAttendance();
+  const recordAttendance = useRecordAttendance();
+  const pending = pendingCheckIns(now, schedule, records);
 
   return (
     <Screen>
@@ -51,6 +56,28 @@ export default function TodayScreen() {
         </View>
       ) : (
         <>
+          {pending.length > 0 ? (
+            <ListSection header="Did you attend?">
+              {pending.map((occurrence) => (
+                <CheckInRow
+                  key={`${occurrence.session.id}-${occurrence.date}`}
+                  occurrence={occurrence}
+                  disabled={recordAttendance.isPending}
+                  onAnswer={(status) =>
+                    recordAttendance.mutate(
+                      {
+                        course_id: occurrence.course.id,
+                        session_id: occurrence.session.id,
+                        occurred_on: occurrence.date,
+                        status,
+                      },
+                      { onError: (error) => Alert.alert('Could not save attendance', error.message) },
+                    )
+                  }
+                />
+              ))}
+            </ListSection>
+          ) : null}
           <ListSection header="Today">
             {today.length > 0 ? (
               today.map((occurrence) => (
