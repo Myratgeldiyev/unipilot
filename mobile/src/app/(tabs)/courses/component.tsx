@@ -4,7 +4,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { HeaderButton } from '@/components/ui/header-button';
 import { ListRow, ListSection } from '@/components/ui/list';
 import { Screen } from '@/components/ui/screen';
-import { useAssessments, useGradeComponents, useSchedule } from '@/lib/data';
+import { useAssessments, useGradeComponents, useProfile, useSchedule } from '@/lib/data';
 import {
   assessmentKindFor,
   componentScore,
@@ -12,7 +12,7 @@ import {
   formatScore,
   isSingleScoreKind,
   letterFor,
-  parseLetterScale,
+  effectiveLetterScale,
 } from '@/lib/grades';
 
 function formatDue(iso: string) {
@@ -26,6 +26,7 @@ export default function ComponentScreen() {
   const { data: components = [] } = useGradeComponents();
   const { data: assessments = [] } = useAssessments();
   const { courses } = useSchedule();
+  const { data: profile } = useProfile();
   const component = components.find((item) => item.id === id);
   const course = courses.find((item) => item.id === component?.course_id);
 
@@ -44,7 +45,7 @@ export default function ComponentScreen() {
 
   const items = assessments.filter((item) => item.component_id === component.id);
   const score = componentScore(component, assessments);
-  const scale = parseLetterScale(course?.letter_scale ?? null);
+  const scale = effectiveLetterScale(course?.letter_scale ?? null, profile?.letter_scale);
   const single = isSingleScoreKind(component.kind);
   const noun = ITEM_NOUN[assessmentKindFor(component.kind)];
   const kindLabel = COMPONENT_KINDS.find((kind) => kind.value === component.kind)?.label;

@@ -188,3 +188,47 @@ export function upcomingAssessments(assessments: Assessment[], now: Date, days: 
     })
     .sort((a, b) => a.due_at!.localeCompare(b.due_at!));
 }
+
+export const US_LETTER_SCALE: LetterGrade[] = [
+  { letter: 'A', min: 93, points: 4.0 },
+  { letter: 'A-', min: 90, points: 3.7 },
+  { letter: 'B+', min: 87, points: 3.3 },
+  { letter: 'B', min: 83, points: 3.0 },
+  { letter: 'B-', min: 80, points: 2.7 },
+  { letter: 'C+', min: 77, points: 2.3 },
+  { letter: 'C', min: 73, points: 2.0 },
+  { letter: 'C-', min: 70, points: 1.7 },
+  { letter: 'D+', min: 67, points: 1.3 },
+  { letter: 'D', min: 60, points: 1.0 },
+  { letter: 'F', min: 0, points: 0.0 },
+];
+
+/** Problems with a letter scale, or null when it can be saved. */
+export function letterScaleProblem(scale: LetterGrade[]): string | null {
+  if (scale.length < 2) return 'Add at least two letters.';
+  if (scale.some((grade) => !grade.letter.trim())) return 'Every row needs a letter.';
+  if (new Set(scale.map((grade) => grade.letter.trim().toUpperCase())).size !== scale.length) return 'Letters must be unique.';
+  if (scale.some((grade) => grade.min < 0 || grade.min > 100)) return 'Minimum scores must be between 0 and 100.';
+  if (scale.some((grade) => grade.points < 0 || grade.points > 4.5)) return 'Points must be between 0 and 4.5.';
+  const sorted = [...scale].sort((a, b) => b.min - a.min);
+  if (new Set(sorted.map((grade) => grade.min)).size !== sorted.length) return 'Two letters have the same minimum.';
+  if (sorted[sorted.length - 1].min !== 0) return 'The lowest letter must start at 0.';
+  for (let i = 1; i < sorted.length; i++) {
+    if (sorted[i].points > sorted[i - 1].points) return 'A higher score cannot give fewer points.';
+  }
+  return null;
+}
+
+/** Problems with a grade template, or null when it can be saved. */
+export function templateProblem(parts: TemplateComponent[]): string | null {
+  if (parts.length === 0) return 'Add at least one grade part.';
+  if (parts.some((part) => !part.name.trim())) return 'Every part needs a name.';
+  if (parts.some((part) => part.weight < 0 || part.weight > 100)) return 'Weights must be between 0 and 100.';
+  const total = parts.reduce((sum, part) => sum + part.weight, 0);
+  return Math.abs(total - 100) > 0.01 ? `Weights add up to ${formatScore(total)}%, not 100%.` : null;
+}
+
+/** A course's own letter scale, or the student's default when the course has none. */
+export function effectiveLetterScale(courseScale: Json | null, defaultScale: Json | null | undefined): LetterGrade[] {
+  return parseLetterScale(courseScale ?? defaultScale ?? null);
+}

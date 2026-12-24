@@ -9,7 +9,7 @@ import { SegmentedControl } from '@/components/ui/segmented-control';
 import { displayNameOf, signOut, useSession } from '@/lib/auth';
 import { useMemories, useMonthlySpend } from '@/lib/chat';
 import { formatCost } from '@/lib/chat-format';
-import { useActiveSemester, useProfile, useUpdateProfile } from '@/lib/data';
+import { useActiveSemester, useArchiveSemester, useProfile, useUpdateProfile } from '@/lib/data';
 import {
   checkInNotificationsEnabled,
   coachNotificationsEnabled,
@@ -51,6 +51,27 @@ export default function ProfileScreen() {
   const { session } = useSession();
   const { preference, setPreference } = useThemePreference();
   const { data: semester } = useActiveSemester();
+  const archiveSemester = useArchiveSemester();
+
+  function confirmNewSemester() {
+    if (!semester) return;
+    Alert.alert(
+      `Start a new semester?`,
+      `${semester.name} is archived with its courses, attendance and grades. You then set up the new semester.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Archive & Start New',
+          style: 'destructive',
+          onPress: () =>
+            archiveSemester.mutate(semester.id, {
+              onSuccess: () => router.push('/semester-form'),
+              onError: (error) => Alert.alert('Could not archive', error.message),
+            }),
+        },
+      ],
+    );
+  }
   const [checkIns, setCheckIns] = useState(checkInNotificationsEnabled);
   const [coach, setCoach] = useState(coachNotificationsEnabled);
   const { data: profile } = useProfile();
@@ -88,7 +109,7 @@ export default function ProfileScreen() {
   }
 
   return (
-    <Screen>
+    <Screen refreshable>
       <ListSection header="Account">
         <ListRow title="Name" value={displayNameOf(session) ?? '—'} />
         <ListRow title="Email" value={session?.user.email ?? '—'} />
@@ -110,6 +131,17 @@ export default function ProfileScreen() {
           chevron
           onPress={() => router.push({ pathname: '/import-document', params: { kind: 'academic_calendar' } })}
         />
+        {semester ? <ListRow title="Start New Semester" onPress={confirmNewSemester} /> : null}
+      </ListSection>
+
+      <ListSection header="Grades" footer="Defaults for new courses. Each course can change its own parts and scale.">
+        <ListRow
+          title="Grade Template"
+          value={profile ? `${(Array.isArray(profile.grade_template) ? profile.grade_template.length : 0)} parts` : undefined}
+          chevron
+          onPress={() => router.push('/grade-template')}
+        />
+        <ListRow title="Letter Scale" chevron onPress={() => router.push('/letter-scale')} />
       </ListSection>
 
       <ListSection header="Assistant" footer="AI cost is tracked per call. The plan is about $5–15 a month.">

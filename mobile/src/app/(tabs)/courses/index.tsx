@@ -2,6 +2,7 @@ import { router, Stack } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { FileSection } from '@/components/file-section';
+import { OfflineNotice } from '@/components/offline-notice';
 import { SemesterPrompt } from '@/components/semester-prompt';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -10,26 +11,28 @@ import { ListRow, ListSection } from '@/components/ui/list';
 import { Screen } from '@/components/ui/screen';
 import { absenceCount } from '@/lib/attendance';
 import { useFiles } from '@/lib/files';
-import { useAssessments, useAttendance, useGradeComponents, useSchedule } from '@/lib/data';
-import { courseGrade, parseLetterScale, semesterGpa } from '@/lib/grades';
+import { useAssessments, useAttendance, useGradeComponents, useProfile, useSchedule } from '@/lib/data';
+import { courseGrade, effectiveLetterScale, semesterGpa } from '@/lib/grades';
 import { DEFAULT_COURSE_COLOR } from '@/theme';
 
 export default function CoursesScreen() {
-  const { semester, courses, sessions, isLoading } = useSchedule();
+  const { semester, courses, sessions, isLoading, error } = useSchedule();
   const { data: records = [] } = useAttendance();
   const { data: files = [] } = useFiles();
   const { data: components = [] } = useGradeComponents();
   const { data: assessments = [] } = useAssessments();
+  const { data: profile } = useProfile();
   const gpa = semesterGpa(
     courses.map((course) => ({
       credits: course.credits,
       average: courseGrade(components.filter((c) => c.course_id === course.id), assessments).average,
-      scale: parseLetterScale(course.letter_scale),
+      scale: effectiveLetterScale(course.letter_scale, profile?.letter_scale),
     })),
   );
 
   return (
-    <Screen>
+    <Screen refreshable>
+      <OfflineNotice error={error} />
       <Stack.Screen
         options={{
           headerRight: semester

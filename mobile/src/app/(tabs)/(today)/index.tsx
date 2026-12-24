@@ -5,6 +5,7 @@ import { Alert, StyleSheet, View } from 'react-native';
 import { CheckInRow } from '@/components/check-in-row';
 import { CoachCard } from '@/components/coach-card';
 import { ClassRow } from '@/components/class-row';
+import { OfflineNotice } from '@/components/offline-notice';
 import { SemesterPrompt } from '@/components/semester-prompt';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -57,7 +58,8 @@ export default function TodayScreen() {
   );
 
   return (
-    <Screen>
+    <Screen refreshable>
+      <OfflineNotice error={schedule.error} />
       <View style={styles.header}>
         <Text variant="title2">
           {greetingFor(now)}

@@ -122,7 +122,7 @@ export function useSaveSemester() {
   });
 }
 
-export type CourseInput = Omit<TablesInsert<'courses'>, 'id' | 'user_id' | 'created_at' | 'letter_scale'>;
+export type CourseInput = Omit<TablesInsert<'courses'>, 'id' | 'user_id' | 'created_at'>;
 
 /** Insert a course and give it the user's grade template (Midterm 15%, Homework 15%, …). */
 export async function createCourse(values: CourseInput): Promise<Course> {
@@ -302,5 +302,21 @@ export function useUpdateProfile() {
       return unwrap(await supabase.from('profiles').update(values).eq('id', id).select().single());
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.profile }),
+  });
+}
+
+/** Archive the active semester so a new one can be created. Its data stays in the database. */
+export function useArchiveSemester() {
+  return useMutation({
+    mutationFn: async (semesterId: string) => {
+      unwrapMaybe(
+        await supabase.from('semesters').update({ archived_at: new Date().toISOString() }).eq('id', semesterId),
+      );
+    },
+    onSuccess: async () => {
+      // Clear it right away so the new-semester form never opens on the archived one.
+      queryClient.setQueryData(queryKeys.activeSemester, null);
+      await queryClient.invalidateQueries();
+    },
   });
 }

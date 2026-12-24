@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ClassRow } from '@/components/class-row';
+import { OfflineNotice } from '@/components/offline-notice';
 import { SemesterPrompt } from '@/components/semester-prompt';
 import { HeaderButton } from '@/components/ui/header-button';
 import { ListRow, ListSection } from '@/components/ui/list';
@@ -31,14 +32,15 @@ export default function CalendarScreen() {
   if (schedule.isLoading) return <Screen>{null}</Screen>;
   if (!schedule.semester) {
     return (
-      <Screen>
+      <Screen refreshable>
+      <OfflineNotice error={schedule.error} />
         <SemesterPrompt />
       </Screen>
     );
   }
 
   return (
-    <Screen>
+    <Screen refreshable>
       <View style={styles.weekBar}>
         <HeaderButton title="‹ Prev" onPress={() => setAnchor(addDays(anchor, -7))} />
         <View style={styles.weekTitle}>

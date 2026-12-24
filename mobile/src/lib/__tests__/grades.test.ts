@@ -8,6 +8,9 @@ import {
   parseLetterScale,
   requiredScore,
   semesterGpa,
+  letterScaleProblem,
+  templateProblem,
+  US_LETTER_SCALE,
   upcomingAssessments,
   type Assessment,
   type GradeComponent,
@@ -184,5 +187,29 @@ describe('upcomingAssessments', () => {
       7,
     );
     expect(result.map((a) => a.id)).toEqual(['soon', 'exam', 'later']);
+  });
+});
+
+describe('letterScaleProblem', () => {
+  it('accepts both presets', () => {
+    expect(letterScaleProblem(DEFAULT_LETTER_SCALE)).toBeNull();
+    expect(letterScaleProblem(US_LETTER_SCALE)).toBeNull();
+  });
+
+  it('rejects broken scales', () => {
+    expect(letterScaleProblem([{ letter: 'A', min: 0, points: 4 }])).toMatch(/at least two/);
+    expect(letterScaleProblem([{ letter: 'A', min: 90, points: 4 }, { letter: 'a', min: 0, points: 0 }])).toMatch(/unique/);
+    expect(letterScaleProblem([{ letter: 'A', min: 90, points: 4 }, { letter: 'F', min: 10, points: 0 }])).toMatch(/start at 0/);
+    expect(letterScaleProblem([{ letter: 'A', min: 90, points: 2 }, { letter: 'F', min: 0, points: 3 }])).toMatch(/fewer points/);
+    expect(letterScaleProblem([{ letter: 'A', min: 50, points: 4 }, { letter: 'B', min: 50, points: 3 }, { letter: 'F', min: 0, points: 0 }])).toMatch(/same minimum/);
+  });
+});
+
+describe('templateProblem', () => {
+  it('requires names and weights adding up to 100', () => {
+    expect(templateProblem([{ name: 'Midterm', kind: 'midterm', weight: 40 }, { name: 'Final', kind: 'final', weight: 60 }])).toBeNull();
+    expect(templateProblem([{ name: 'Midterm', kind: 'midterm', weight: 40 }])).toBe('Weights add up to 40%, not 100%.');
+    expect(templateProblem([{ name: ' ', kind: 'final', weight: 100 }])).toMatch(/name/);
+    expect(templateProblem([])).toMatch(/at least one/);
   });
 });

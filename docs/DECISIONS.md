@@ -19,7 +19,7 @@ Choices made while the user was away (2026-12-25, overnight run). Each one is ea
 | 13 | 5 | New courses automatically get the grade template from the profile (Midterm 15, Homework 15, Attendance 10, Class performance 10, Final 50); each course's parts can be renamed, re-weighted, added or deleted | User asked for a template plus per-course editing |
 | 14 | 5 | A part's score = average of its graded items (as % of each item's max). With no items, the score typed on the part is used — so a single midterm can be entered either way | Keeps one model for homework lists and one-off exams |
 | 15 | 5 | "Projected GPA" uses the average of graded work so far in each course with credits; "What you need" assumes the same average on all remaining parts | Simple, explainable projections; refine later |
-| 16 | 5 | Editing the grade template and the default letter scale from Profile is not built yet (both live in the database with the agreed defaults) | Time; per-course editing covers the immediate need |
+| 16 | 5 | ~~Editing the grade template and the default letter scale is not built yet~~ — built in phase 10: Profile → Grades, and Letter Scale per course | Spec: template + per-course adjustable scale |
 | 17 | 3 | Documents are read by Claude Sonnet 5.5 with structured output (validated Pydantic schemas); refusals fall back to another model automatically (server-side fallback) | User chose "Haiku for simple, Sonnet for hard"; reading documents is the hard, rare case |
 | 18 | 3 | The backend checks the user's Supabase access token and writes usage rows with that same token, so it needs no Supabase secret key yet | Smaller blast radius; RLS still applies to everything the backend writes |
 | 19 | 3 | Every Claude call is logged to `ai_usage` (model, tokens, USD cost) for the spend tracker | Budget is ~$5–15/month |
@@ -43,3 +43,6 @@ Choices made while the user was away (2026-12-25, overnight run). Each one is ea
 | 37 | 9 | Reminders that fall in quiet hours are moved to when quiet hours end (default window 23:00–07:00 when turned on) | Spec: configurable quiet hours |
 | 38 | 9 | The daily coach note on Today is one Claude Haiku 5.5 call per day, cached for the day; it hides itself if the server can't be reached | Proactive AI at near-zero cost |
 | 39 | 9 | Morning summary lead time choices: 30 min, 1 h (default), 1.5 h before the first class; never before 06:00 | Spec default was 1 hour; editable in Profile |
+| 40 | 10 | "Start New Semester" archives the current one (its data stays in the database, hidden from the app) and opens the new-semester form | Spec: only the current semester is tracked, old ones are archived |
+| 41 | 10 | Letter scale presets: AA–FF (Turkish) and A–F with +/− (US); a course with no scale of its own uses the default from Profile | Spec: scale adjustable per course |
+| 42 | 10 | Pull to refresh on every tab; a notice appears when the server can't be reached and saved data is shown | Offline-friendly behavior |

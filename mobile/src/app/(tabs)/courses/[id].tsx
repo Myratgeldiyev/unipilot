@@ -15,13 +15,14 @@ import {
   useGradeComponents,
   useRecordAttendance,
   useSchedule,
+  useProfile,
 } from '@/lib/data';
 import {
   componentScore,
   courseGrade,
   formatScore,
   letterFor,
-  parseLetterScale,
+  effectiveLetterScale,
   requiredScore,
 } from '@/lib/grades';
 import { useFiles } from '@/lib/files';
@@ -43,11 +44,12 @@ export default function CourseDetailScreen() {
   const clearAttendance = useClearAttendance();
   const { data: allComponents = [] } = useGradeComponents();
   const { data: assessments = [] } = useAssessments();
+  const { data: profile } = useProfile();
   const { data: files = [] } = useFiles();
 
   if (!course) {
     return (
-      <Screen>
+      <Screen refreshable>
         <Stack.Screen options={{ title: 'Course' }} />
         <EmptyState
           symbol={{ ios: 'questionmark.folder', android: 'folder_off', web: 'folder_off' }}
@@ -65,7 +67,7 @@ export default function CourseDetailScreen() {
 
   const components = allComponents.filter((component) => component.course_id === course.id);
   const grade = courseGrade(components, assessments);
-  const scale = parseLetterScale(course.letter_scale);
+  const scale = effectiveLetterScale(course.letter_scale, profile?.letter_scale);
   const remainingWeight = grade.totalWeight - grade.gradedWeight;
   const targets = scale
     .filter((entry) => entry.points > 0)
@@ -84,7 +86,7 @@ export default function CourseDetailScreen() {
   }
 
   return (
-    <Screen>
+    <Screen refreshable>
       <Stack.Screen
         options={{
           title: course.name,
@@ -145,6 +147,12 @@ export default function CourseDetailScreen() {
         <ListRow
           title="Add Grade Part"
           onPress={() => router.push({ pathname: '/component-form', params: { courseId: course.id } })}
+        />
+        <ListRow
+          title="Letter Scale"
+          value={course.letter_scale ? 'Custom' : 'Default'}
+          chevron
+          onPress={() => router.push({ pathname: '/letter-scale', params: { courseId: course.id } })}
         />
       </ListSection>
 
