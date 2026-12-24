@@ -1,5 +1,5 @@
 import logging
-from datetime import date
+from datetime import UTC, date, datetime
 from functools import lru_cache
 from typing import Annotated, Literal
 
@@ -13,6 +13,7 @@ from app.auth import CurrentUser, current_user
 from app.config import settings
 from app.extraction import DocumentKind, ExtractionError, Usage, extract
 from app.indexing import IndexingError, index_file
+from app.study_plan import PlanError, make_study_plan
 from app.supabase_user import SupabaseError, UserSupabase
 
 logger = logging.getLogger(__name__)
@@ -146,3 +147,23 @@ async def resolve_action(
         raise HTTPException(status.HTTP_409_CONFLICT, str(error)) from error
     except SupabaseError as error:
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, "Could not reach your data. Try again.") from error
+
+
+@app.post("/study-plan/{assessment_id}")
+async def study_plan(
+    assessment_id: str,
+    user: Annotated[CurrentUser, Depends(current_user)],
+    supabase: Annotated[UserSupabase, Depends(user_supabase)],
+    client: Annotated[anthropic.AsyncAnthropic, Depends(anthropic_client)],
+) -> dict:
+    """Draft study sessions for an exam. Nothing is saved until the student accepts the plan."""
+    try:
+        plan, usage = await make_study_plan(client, supabase, assessment_id, datetime.now(UTC))
+    except LookupError as error:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Exam not found.") from error
+    except PlanError as error:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)) from error
+    except SupabaseError as error:
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, "Could not reach your data. Try again.") from error
+    await record_usage(user, "study_plan", usage)
+    return plan

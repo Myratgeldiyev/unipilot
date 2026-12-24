@@ -36,3 +36,6 @@ Choices made while the user was away (2026-12-25, overnight run). Each one is ea
 | 30 | 7 | The assistant can add exams/homework, class times, holidays, attendance and memories directly (with Undo); scores, edits and deletes are proposals with Confirm / Cancel | Spec decision: creating is free, changing/deleting needs confirmation |
 | 31 | 7 | Chat history is stored as plain text messages; tool calls inside a turn are not replayed in later turns | Simpler and cheaper; the context snapshot already reflects any changes |
 | 32 | 7 | Profile shows "AI cost this month" from the usage log and the assistant's memories, each deletable | Spec: in-app spend tracking and viewable memory |
+| 33 | 8 | Exam prep plans are drafted by Claude Sonnet 5.5 from the exam date, weekly classes, other planned study, memories and excerpts of the course's files; the student reviews them with switches before "Add to Calendar" | Planning is the hard, rare case; nothing lands in the calendar unreviewed |
+| 34 | 8 | Plans are 30–120 min sessions, at most 2 a day, 08:00–23:00, up to the day before the exam; a new plan for the same exam replaces the old one | Keeps plans realistic and avoids duplicates |
+| 35 | 8 | Study sessions show in Today ("Study today", tap to mark done) and in Calendar | Spec: the plan is placed on the calendar |

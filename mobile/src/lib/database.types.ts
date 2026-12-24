@@ -663,6 +663,64 @@ export type Database = {
         }
         Relationships: []
       }
+      study_sessions: {
+        Row: {
+          assessment_id: string | null
+          course_id: string
+          created_at: string
+          done: boolean
+          duration_minutes: number
+          id: string
+          start_time: string
+          study_date: string
+          tasks: string | null
+          topic: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          assessment_id?: string | null
+          course_id: string
+          created_at?: string
+          done?: boolean
+          duration_minutes: number
+          id?: string
+          start_time: string
+          study_date: string
+          tasks?: string | null
+          topic: string
+          user_id?: string
+        }
+        Update: {
+          assessment_id?: string | null
+          course_id?: string
+          created_at?: string
+          done?: boolean
+          duration_minutes?: number
+          id?: string
+          start_time?: string
+          study_date?: string
+          tasks?: string | null
+          topic?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "study_sessions_assessment_id_fkey"
+            columns: ["assessment_id"]
+            isOneToOne: false
+            referencedRelation: "assessments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "study_sessions_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never

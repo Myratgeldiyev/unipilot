@@ -5,6 +5,7 @@ import type {
   SyllabusExtraction,
 } from './document-import';
 import type { AiAction, ChatMessage } from './chat-format';
+import type { StudyPlan } from './study';
 import { supabase } from './supabase';
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL;
@@ -88,4 +89,10 @@ export async function sendChat(message: string, conversationId: string | null): 
 export async function resolveAction(actionId: string, verb: 'confirm' | 'cancel' | 'undo'): Promise<AiAction> {
   const response = await post(`/chat/actions/${actionId}/${verb}`, {});
   return (await response.json()) as AiAction;
+}
+
+/** Draft an exam prep plan. Nothing is saved until the student accepts it. */
+export async function makeStudyPlan(assessmentId: string): Promise<StudyPlan> {
+  const response = await post(`/study-plan/${assessmentId}`, {});
+  return (await response.json()) as StudyPlan;
 }

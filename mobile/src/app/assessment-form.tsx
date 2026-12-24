@@ -155,6 +155,16 @@ export default function AssessmentFormScreen() {
         </ListSection>
       ) : null}
 
+      {existing && isExam && existing.due_at && new Date(existing.due_at) > new Date() ? (
+        <ListSection footer="UniPilot plans daily study sessions around your classes, using your course files.">
+          <ListRow
+            title="Make a Study Plan"
+            chevron
+            onPress={() => router.push({ pathname: '/study-plan', params: { assessmentId: existing.id } })}
+          />
+        </ListSection>
+      ) : null}
+
       {existing ? (
         <ListSection>
           <ListRow title="Delete Item" destructive onPress={confirmDelete} />

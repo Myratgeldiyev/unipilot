@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { SymbolView } from 'expo-symbols';
 import { Alert, StyleSheet, View } from 'react-native';
 
 import { CheckInRow } from '@/components/check-in-row';
@@ -13,9 +14,11 @@ import { displayNameOf, useSession } from '@/lib/auth';
 import { pendingCheckIns } from '@/lib/attendance';
 import { useAssessments, useAttendance, useRecordAttendance, useSchedule } from '@/lib/data';
 import { upcomingAssessments } from '@/lib/grades';
+import { useStudySessions, useToggleStudyDone } from '@/lib/study';
+import { formatDuration, studyTimeRange } from '@/lib/study-format';
 import { greetingFor } from '@/lib/greeting';
 import { addDays, cancellingPeriodOn, classStatus, classesOn, toISODate } from '@/lib/schedule';
-import { spacing } from '@/theme';
+import { spacing, useColors } from '@/theme';
 
 function formatDue(iso: string, now: Date) {
   const due = new Date(iso);
@@ -41,6 +44,10 @@ export default function TodayScreen() {
   const recordAttendance = useRecordAttendance();
   const pending = pendingCheckIns(now, schedule, records);
   const { data: assessments = [] } = useAssessments();
+  const { data: studySessions = [] } = useStudySessions();
+  const toggleStudy = useToggleStudyDone();
+  const colors = useColors();
+  const studyToday = studySessions.filter((item) => item.study_date === toISODate(now));
   const courseIds = new Set(schedule.courses.map((course) => course.id));
   const upcoming = upcomingAssessments(
     assessments.filter((item) => courseIds.has(item.course_id)),
@@ -106,6 +113,27 @@ export default function TodayScreen() {
               </Text>
             )}
           </ListSection>
+          {studyToday.length > 0 ? (
+            <ListSection header="Study today" footer="Tap a session to mark it done.">
+              {studyToday.map((item) => (
+                <ListRow
+                  key={item.id}
+                  title={item.topic}
+                  subtitle={`${studyTimeRange(item.start_time, item.duration_minutes)} · ${formatDuration(item.duration_minutes)}${
+                    item.tasks ? ` · ${item.tasks}` : ''
+                  }`}
+                  leading={
+                    <SymbolView
+                      name={item.done ? { ios: 'checkmark.circle.fill', android: 'check_circle', web: 'check_circle' } : { ios: 'circle', android: 'radio_button_unchecked', web: 'radio_button_unchecked' }}
+                      size={22}
+                      tintColor={item.done ? colors.success : colors.tertiaryLabel}
+                    />
+                  }
+                  onPress={() => toggleStudy.mutate(item)}
+                />
+              ))}
+            </ListSection>
+          ) : null}
           {upcoming.length > 0 ? (
             <ListSection header="Coming up">
               {upcoming.map((item) => {
