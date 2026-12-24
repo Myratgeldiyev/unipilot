@@ -96,3 +96,11 @@ export async function makeStudyPlan(assessmentId: string): Promise<StudyPlan> {
   const response = await post(`/study-plan/${assessmentId}`, {});
   return (await response.json()) as StudyPlan;
 }
+
+export type CoachBrief = { date: string; headline: string; points: string[] };
+
+/** Today's coach note (one short AI call; the app caches it for the day). */
+export async function fetchCoachBrief(): Promise<CoachBrief> {
+  const response = await post('/coach/brief', {});
+  return (await response.json()) as CoachBrief;
+}

@@ -39,3 +39,7 @@ Choices made while the user was away (2026-12-25, overnight run). Each one is ea
 | 33 | 8 | Exam prep plans are drafted by Claude Sonnet 5.5 from the exam date, weekly classes, other planned study, memories and excerpts of the course's files; the student reviews them with switches before "Add to Calendar" | Planning is the hard, rare case; nothing lands in the calendar unreviewed |
 | 34 | 8 | Plans are 30–120 min sessions, at most 2 a day, 08:00–23:00, up to the day before the exam; a new plan for the same exam replaces the old one | Keeps plans realistic and avoids duplicates |
 | 35 | 8 | Study sessions show in Today ("Study today", tap to mark done) and in Calendar | Spec: the plan is placed on the calendar |
+| 36 | 9 | Coach reminders are local notifications computed on the phone for the next 7 days (morning summary, exam in 3 days and tomorrow at 19:00, homework due tomorrow at 18:00 and 3 hours before), off until turned on in Profile | Works in Expo Go without a push server; reliable remote push needs the Apple account later |
+| 37 | 9 | Reminders that fall in quiet hours are moved to when quiet hours end (default window 23:00–07:00 when turned on) | Spec: configurable quiet hours |
+| 38 | 9 | The daily coach note on Today is one Claude Haiku 5.5 call per day, cached for the day; it hides itself if the server can't be reached | Proactive AI at near-zero cost |
+| 39 | 9 | Morning summary lead time choices: 30 min, 1 h (default), 1.5 h before the first class; never before 06:00 | Spec default was 1 hour; editable in Profile |

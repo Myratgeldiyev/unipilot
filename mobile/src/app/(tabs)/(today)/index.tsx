@@ -3,6 +3,7 @@ import { SymbolView } from 'expo-symbols';
 import { Alert, StyleSheet, View } from 'react-native';
 
 import { CheckInRow } from '@/components/check-in-row';
+import { CoachCard } from '@/components/coach-card';
 import { ClassRow } from '@/components/class-row';
 import { SemesterPrompt } from '@/components/semester-prompt';
 import { Button } from '@/components/ui/button';
@@ -80,6 +81,7 @@ export default function TodayScreen() {
         </View>
       ) : (
         <>
+          <CoachCard />
           {pending.length > 0 ? (
             <ListSection header="Did you attend?">
               {pending.map((occurrence) => (

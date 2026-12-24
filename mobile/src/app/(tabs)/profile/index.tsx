@@ -2,15 +2,21 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, StyleSheet, Switch, View } from 'react-native';
 
+import { DateTimeRow } from '@/components/ui/date-time-row';
 import { ListRow, ListSection } from '@/components/ui/list';
 import { Screen } from '@/components/ui/screen';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { displayNameOf, signOut, useSession } from '@/lib/auth';
 import { useMemories, useMonthlySpend } from '@/lib/chat';
 import { formatCost } from '@/lib/chat-format';
-import { useActiveSemester } from '@/lib/data';
-import { checkInNotificationsEnabled, setCheckInNotificationsEnabled } from '@/lib/notifications';
-import { parseISODate } from '@/lib/schedule';
+import { useActiveSemester, useProfile, useUpdateProfile } from '@/lib/data';
+import {
+  checkInNotificationsEnabled,
+  coachNotificationsEnabled,
+  setCheckInNotificationsEnabled,
+  setCoachNotificationsEnabled,
+} from '@/lib/notifications';
+import { minutesToTime, parseISODate, timeToMinutes } from '@/lib/schedule';
 import { radius, spacing, useColors } from '@/theme';
 import { useThemePreference, type ThemePreference } from '@/theme/appearance';
 
@@ -19,6 +25,23 @@ const THEME_OPTIONS = [
   { value: 'light', label: 'Light' },
   { value: 'dark', label: 'Dark' },
 ] as const satisfies readonly { value: ThemePreference; label: string }[];
+
+const LEAD_OPTIONS = [
+  { value: '30', label: '30 min before' },
+  { value: '60', label: '1 h before' },
+  { value: '90', label: '1.5 h before' },
+] as const;
+
+function timeAsDate(time: string) {
+  const minutes = timeToMinutes(time);
+  const date = new Date();
+  date.setHours(Math.floor(minutes / 60), minutes % 60, 0, 0);
+  return date;
+}
+
+function dateAsTime(date: Date) {
+  return minutesToTime(date.getHours() * 60 + date.getMinutes());
+}
 
 function formatDate(iso: string) {
   return parseISODate(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
@@ -29,6 +52,9 @@ export default function ProfileScreen() {
   const { preference, setPreference } = useThemePreference();
   const { data: semester } = useActiveSemester();
   const [checkIns, setCheckIns] = useState(checkInNotificationsEnabled);
+  const [coach, setCoach] = useState(coachNotificationsEnabled);
+  const { data: profile } = useProfile();
+  const updateProfile = useUpdateProfile();
   const { data: memories = [] } = useMemories();
   const { data: spend } = useMonthlySpend();
 
@@ -40,6 +66,19 @@ export default function ProfileScreen() {
     }
   }
   const colors = useColors();
+
+  async function toggleCoach(next: boolean) {
+    const enabled = await setCoachNotificationsEnabled(next);
+    setCoach(enabled);
+    if (next && !enabled) {
+      Alert.alert('Notifications are off', 'Allow notifications for UniPilot in the Settings app to get reminders.');
+    }
+  }
+
+  const saveProfile = (values: Parameters<typeof updateProfile.mutate>[0]) =>
+    updateProfile.mutate(values, { onError: (error) => Alert.alert('Could not save', error.message) });
+
+  const quietOn = !!profile?.quiet_hours_start && !!profile?.quiet_hours_end;
 
   function confirmSignOut() {
     Alert.alert('Sign out?', 'You can sign back in at any time.', [
@@ -93,6 +132,53 @@ export default function ProfileScreen() {
           title="Class check-ins"
           accessory={<Switch value={checkIns} onValueChange={toggleCheckIns} trackColor={{ true: colors.success }} />}
         />
+      </ListSection>
+
+      <ListSection
+        header="Coach"
+        footer="A morning summary before your first class (09:00 on days without classes), plus reminders for exams in 3 days and tomorrow and for deadlines. During quiet hours reminders wait until they end.">
+        <ListRow
+          title="Morning summary & reminders"
+          accessory={<Switch value={coach} onValueChange={toggleCoach} trackColor={{ true: colors.success }} />}
+        />
+        {profile ? (
+          <View style={styles.segmentRow}>
+            <SegmentedControl
+              accessibilityLabel="Summary before first class"
+              options={LEAD_OPTIONS}
+              value={String(profile.morning_summary_lead_minutes)}
+              onChange={(value) => saveProfile({ morning_summary_lead_minutes: Number(value) })}
+            />
+          </View>
+        ) : null}
+        <ListRow
+          title="Quiet hours"
+          accessory={
+            <Switch
+              value={quietOn}
+              trackColor={{ true: colors.success }}
+              onValueChange={(on) =>
+                saveProfile(on ? { quiet_hours_start: '23:00:00', quiet_hours_end: '07:00:00' } : { quiet_hours_start: null, quiet_hours_end: null })
+              }
+            />
+          }
+        />
+        {quietOn && profile ? (
+          <DateTimeRow
+            title="From"
+            mode="time"
+            value={timeAsDate(profile.quiet_hours_start!)}
+            onChange={(date) => saveProfile({ quiet_hours_start: dateAsTime(date) })}
+          />
+        ) : null}
+        {quietOn && profile ? (
+          <DateTimeRow
+            title="Until"
+            mode="time"
+            value={timeAsDate(profile.quiet_hours_end!)}
+            onChange={(date) => saveProfile({ quiet_hours_end: dateAsTime(date) })}
+          />
+        ) : null}
       </ListSection>
 
       <ListSection header="Appearance" footer="System follows your iPhone's light or dark setting.">

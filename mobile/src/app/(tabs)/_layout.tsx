@@ -1,11 +1,11 @@
 import { NativeTabs } from 'expo-router/native-tabs';
 
-import { useCheckInNotifications } from '@/lib/notifications';
+import { useReminderSync } from '@/lib/notifications';
 import { useColors } from '@/theme';
 
 export default function TabsLayout() {
   const colors = useColors();
-  useCheckInNotifications();
+  useReminderSync();
 
   return (
     <NativeTabs tintColor={colors.tint} backgroundColor={colors.surface} indicatorColor={colors.fill}>

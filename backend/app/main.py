@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 
 from app.assistant import ChatError, cancel_action, confirm_action, run_chat, undo_action
 from app.auth import CurrentUser, current_user
+from app.coach import CoachError, daily_brief
 from app.config import settings
 from app.extraction import DocumentKind, ExtractionError, Usage, extract
 from app.indexing import IndexingError, index_file
@@ -167,3 +168,20 @@ async def study_plan(
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, "Could not reach your data. Try again.") from error
     await record_usage(user, "study_plan", usage)
     return plan
+
+
+@app.post("/coach/brief")
+async def coach_brief(
+    user: Annotated[CurrentUser, Depends(current_user)],
+    supabase: Annotated[UserSupabase, Depends(user_supabase)],
+    client: Annotated[anthropic.AsyncAnthropic, Depends(anthropic_client)],
+) -> dict:
+    """Today's coach note. The app caches it for the day."""
+    try:
+        brief, usage = await daily_brief(client, supabase, date.today())
+    except CoachError as error:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)) from error
+    except SupabaseError as error:
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, "Could not reach your data. Try again.") from error
+    await record_usage(user, "coach_brief", usage)
+    return brief

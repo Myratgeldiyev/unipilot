@@ -292,3 +292,15 @@ export function useDeleteAssessment() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.assessments }),
   });
 }
+
+// ---- Profile ----
+
+export function useUpdateProfile() {
+  return useMutation({
+    mutationFn: async (values: TablesUpdate<'profiles'>) => {
+      const id = await currentUserId();
+      return unwrap(await supabase.from('profiles').update(values).eq('id', id).select().single());
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.profile }),
+  });
+}
