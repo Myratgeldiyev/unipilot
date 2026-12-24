@@ -1,6 +1,7 @@
 import { router, Stack } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
+import { FileSection } from '@/components/file-section';
 import { SemesterPrompt } from '@/components/semester-prompt';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -8,6 +9,7 @@ import { HeaderButton } from '@/components/ui/header-button';
 import { ListRow, ListSection } from '@/components/ui/list';
 import { Screen } from '@/components/ui/screen';
 import { absenceCount } from '@/lib/attendance';
+import { useFiles } from '@/lib/files';
 import { useAssessments, useAttendance, useGradeComponents, useSchedule } from '@/lib/data';
 import { courseGrade, parseLetterScale, semesterGpa } from '@/lib/grades';
 import { DEFAULT_COURSE_COLOR } from '@/theme';
@@ -15,6 +17,7 @@ import { DEFAULT_COURSE_COLOR } from '@/theme';
 export default function CoursesScreen() {
   const { semester, courses, sessions, isLoading } = useSchedule();
   const { data: records = [] } = useAttendance();
+  const { data: files = [] } = useFiles();
   const { data: components = [] } = useGradeComponents();
   const { data: assessments = [] } = useAssessments();
   const gpa = semesterGpa(
@@ -85,6 +88,13 @@ export default function CoursesScreen() {
             );
           })}
         </ListSection>
+        <FileSection
+          header="Unsorted files"
+          footer="Upload here and UniPilot suggests the course it belongs to."
+          files={files.filter((file) => file.course_id === null)}
+          courseId={null}
+          courses={courses}
+        />
         </>
       )}
     </Screen>

@@ -1,6 +1,7 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { Alert } from 'react-native';
 
+import { FileSection } from '@/components/file-section';
 import { EmptyState } from '@/components/ui/empty-state';
 import { HeaderButton } from '@/components/ui/header-button';
 import { ListRow, ListSection } from '@/components/ui/list';
@@ -23,6 +24,7 @@ import {
   parseLetterScale,
   requiredScore,
 } from '@/lib/grades';
+import { useFiles } from '@/lib/files';
 import { formatTime, parseISODate, weekdayName } from '@/lib/schedule';
 
 const LEVEL_COLOR = { ok: 'label', warning: 'warning', danger: 'destructive', barred: 'destructive' } as const;
@@ -41,6 +43,7 @@ export default function CourseDetailScreen() {
   const clearAttendance = useClearAttendance();
   const { data: allComponents = [] } = useGradeComponents();
   const { data: assessments = [] } = useAssessments();
+  const { data: files = [] } = useFiles();
 
   if (!course) {
     return (
@@ -205,6 +208,14 @@ export default function CourseDetailScreen() {
           onPress={() => router.push({ pathname: '/session-form', params: { courseId: course.id } })}
         />
       </ListSection>
+
+      <FileSection
+        header="Files"
+        footer="Slides, PDFs and photos. Searchable files can be used by the assistant."
+        files={files.filter((file) => file.course_id === course.id)}
+        courseId={course.id}
+        courses={courses}
+      />
     </Screen>
   );
 }

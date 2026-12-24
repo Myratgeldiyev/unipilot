@@ -25,29 +25,45 @@ async function accessToken(): Promise<string> {
   return token;
 }
 
-/** Upload a photo or PDF and get back what the AI read from it. Nothing is saved yet. */
-export async function extractDocument<K extends DocumentKind>(kind: K, file: PickedFile): Promise<Extractions[K]> {
+async function post(path: string, init: RequestInit): Promise<Response> {
   if (!API_URL) throw new ApiError('The assistant server is not set up yet (EXPO_PUBLIC_API_URL).');
-
-  const form = new FormData();
-  // React Native's FormData takes a file descriptor object instead of a Blob.
-  form.append('file', { uri: file.uri, name: file.name, type: file.mimeType } as unknown as Blob);
-
   let response: Response;
   try {
-    response = await fetch(`${API_URL}/extract/${kind}`, {
+    response = await fetch(`${API_URL}${path}`, {
+      ...init,
       method: 'POST',
-      headers: { Authorization: `Bearer ${await accessToken()}` },
-      body: form,
+      headers: { ...init.headers, Authorization: `Bearer ${await accessToken()}` },
     });
   } catch {
     throw new ApiError('Could not reach the assistant. Check your connection and try again.');
   }
-
   if (!response.ok) {
     const body = (await response.json().catch(() => null)) as { detail?: unknown } | null;
     throw new ApiError(typeof body?.detail === 'string' ? body.detail : `Something went wrong (${response.status}).`);
   }
+  return response;
+}
+
+export type IndexResult = {
+  status: 'indexed';
+  page_count: number | null;
+  chunks: number;
+  suggested_course_id: string | null;
+};
+
+/** Ask the backend to read an uploaded file so the assistant can search it. */
+export async function indexFile(fileId: string): Promise<IndexResult> {
+  const response = await post(`/files/${fileId}/index`, {});
+  return (await response.json()) as IndexResult;
+}
+
+/** Upload a photo or PDF and get back what the AI read from it. Nothing is saved yet. */
+export async function extractDocument<K extends DocumentKind>(kind: K, file: PickedFile): Promise<Extractions[K]> {
+  const form = new FormData();
+  // React Native's FormData takes a file descriptor object instead of a Blob.
+  form.append('file', { uri: file.uri, name: file.name, type: file.mimeType } as unknown as Blob);
+
+  const response = await post(`/extract/${kind}`, { body: form });
   const body = (await response.json()) as { data: Extractions[K] };
   return body.data;
 }

@@ -15,6 +15,42 @@ export type Database = {
   }
   public: {
     Tables: {
+      ai_usage: {
+        Row: {
+          cost_usd: number
+          created_at: string
+          feature: string
+          id: string
+          input_tokens: number
+          model: string
+          output_tokens: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          cost_usd?: number
+          created_at?: string
+          feature: string
+          id?: string
+          input_tokens?: number
+          model: string
+          output_tokens?: number
+          user_id?: string
+        }
+        Update: {
+          cost_usd?: number
+          created_at?: string
+          feature?: string
+          id?: string
+          input_tokens?: number
+          model?: string
+          output_tokens?: number
+          user_id?: string
+        }
+        Relationships: [
+
+        ]
+      }
       assessments: {
         Row: {
           component_id: string | null
@@ -174,6 +210,57 @@ export type Database = {
           },
         ]
       }
+      course_files: {
+        Row: {
+          course_id: string | null
+          created_at: string
+          error: string | null
+          id: string
+          mime_type: string
+          name: string
+          page_count: number | null
+          size_bytes: number
+          status: Database["public"]["Enums"]["file_status"]
+          storage_path: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          course_id?: string | null
+          created_at?: string
+          error?: string | null
+          id?: string
+          mime_type: string
+          name: string
+          page_count?: number | null
+          size_bytes?: number
+          status?: Database["public"]["Enums"]["file_status"]
+          storage_path: string
+          user_id?: string
+        }
+        Update: {
+          course_id?: string | null
+          created_at?: string
+          error?: string | null
+          id?: string
+          mime_type?: string
+          name?: string
+          page_count?: number | null
+          size_bytes?: number
+          status?: Database["public"]["Enums"]["file_status"]
+          storage_path?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "course_files_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       courses: {
         Row: {
           absence_limit: number
@@ -221,6 +308,45 @@ export type Database = {
             columns: ["semester_id"]
             isOneToOne: false
             referencedRelation: "semesters"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      file_chunks: {
+        Row: {
+          chunk_index: number
+          content: string
+          file_id: string
+          id: string
+          page: number | null
+          tsv: unknown
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          chunk_index: number
+          content: string
+          file_id: string
+          id?: string
+          page?: number | null
+          tsv?: unknown
+          user_id?: string
+        }
+        Update: {
+          chunk_index?: number
+          content?: string
+          file_id?: string
+          id?: string
+          page?: number | null
+          tsv?: unknown
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "file_chunks_file_id_fkey"
+            columns: ["file_id"]
+            isOneToOne: false
+            referencedRelation: "course_files"
             referencedColumns: ["id"]
           },
         ]
@@ -388,7 +514,18 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      search_file_chunks: {
+        Args: { course?: string; max_results?: number; query: string }
+        Returns: {
+          chunk_id: string
+          content: string
+          course_id: string
+          file_id: string
+          file_name: string
+          page: number
+          rank: number
+        }[]
+      }
     }
     Enums: {
       assessment_kind:
@@ -399,6 +536,7 @@ export type Database = {
         | "quiz"
         | "other"
       attendance_status: "attended" | "absent"
+      file_status: "uploaded" | "indexing" | "indexed" | "failed"
       grade_component_kind:
         | "midterm"
         | "final"
@@ -522,6 +660,7 @@ export const Constants = {
     Enums: {
       assessment_kind: ["exam", "homework", "project", "lab", "quiz", "other"],
       attendance_status: ["attended", "absent"],
+      file_status: ["uploaded", "indexing", "indexed", "failed"],
       grade_component_kind: [
         "midterm",
         "final",

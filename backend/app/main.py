@@ -10,6 +10,8 @@ from fastapi import Depends, FastAPI, File, HTTPException, UploadFile, status
 from app.auth import CurrentUser, current_user
 from app.config import settings
 from app.extraction import DocumentKind, ExtractionError, Usage, extract
+from app.indexing import IndexingError, index_file
+from app.supabase_user import SupabaseError, UserSupabase
 
 logger = logging.getLogger(__name__)
 
@@ -72,3 +74,30 @@ async def extract_document(
 
     await record_usage(user, f"extract_{kind}", usage)
     return {"kind": kind, "data": result.model_dump()}
+
+
+def user_supabase(user: Annotated[CurrentUser, Depends(current_user)]) -> UserSupabase:
+    return UserSupabase(user.access_token)
+
+
+@app.post("/files/{file_id}/index")
+async def index_course_file(
+    file_id: str,
+    user: Annotated[CurrentUser, Depends(current_user)],
+    supabase: Annotated[UserSupabase, Depends(user_supabase)],
+    client: Annotated[anthropic.AsyncAnthropic, Depends(anthropic_client)],
+) -> dict:
+    """Read an uploaded file's text so the assistant can search it, and suggest a course for unsorted files."""
+    try:
+        result, usages = await index_file(file_id, supabase, client)
+    except LookupError as error:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "File not found.") from error
+    except IndexingError as error:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)) from error
+    except SupabaseError as error:
+        logger.warning("Supabase call failed while indexing %s: %s", file_id, error)
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, "Could not reach your files. Try again.") from error
+
+    for feature, usage in usages:
+        await record_usage(user, feature, usage)
+    return result

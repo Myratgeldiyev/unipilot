@@ -26,3 +26,8 @@ Choices made while the user was away (2026-12-25, overnight run). Each one is ea
 | 20 | 3 | Imports never save directly: the user reviews a list with switches, then taps Save. Existing courses are matched by code, then name; only missing class times are added | AI can misread; duplicates are worse than a skipped row |
 | 21 | 3 | A syllabus replaces the course's grade parts only when its weights add up to 100% (and the user leaves the switch on) | Protects a correct setup from a partial reading |
 | 22 | 3 | Railway deploy is prepared (`backend/railway.json`) but not run: there is no Anthropic API key yet, and Railway costs money | Deploy together in the morning once the key exists |
+| 23 | 6 | File search uses PostgreSQL full-text search ('simple' dictionary for English + Turkish), not embeddings | Embeddings need another paid provider and key; keyword search is enough for citing slides. pgvector can be added later |
+| 24 | 6 | Photos of slides/notes are transcribed by Claude Haiku 5.5; PDF, PowerPoint, Word and text files are read on the server without AI | Cheapest path that still makes photos searchable |
+| 25 | 6 | Files uploaded to "Unsorted files" get an AI course suggestion (Haiku 5.5), offered as a one-tap move | Spec: AI guesses the course; the user stays in control |
+| 26 | 6 | The iOS share sheet ("Share to UniPilot") is not built yet | It needs an Expo development build, which needs the Apple Developer account |
+| 27 | 6 | Files live in a private Storage bucket under each user's folder; they are opened through 10-minute signed links | Nothing is publicly reachable |
