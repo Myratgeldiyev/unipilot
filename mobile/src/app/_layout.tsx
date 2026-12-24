@@ -53,6 +53,8 @@ function RootNavigator() {
           <Stack.Screen name="semester-form" options={modal} />
           <Stack.Screen name="course-form" options={modal} />
           <Stack.Screen name="session-form" options={modal} />
+          <Stack.Screen name="component-form" options={modal} />
+          <Stack.Screen name="assessment-form" options={modal} />
         </Stack.Protected>
         <Stack.Protected guard={!session}>
           <Stack.Screen name="(auth)" />

@@ -6,15 +6,25 @@ import { ClassRow } from '@/components/class-row';
 import { SemesterPrompt } from '@/components/semester-prompt';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
-import { ListSection } from '@/components/ui/list';
+import { ListRow, ListSection } from '@/components/ui/list';
 import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
 import { displayNameOf, useSession } from '@/lib/auth';
 import { pendingCheckIns } from '@/lib/attendance';
-import { useAttendance, useRecordAttendance, useSchedule } from '@/lib/data';
+import { useAssessments, useAttendance, useRecordAttendance, useSchedule } from '@/lib/data';
+import { upcomingAssessments } from '@/lib/grades';
 import { greetingFor } from '@/lib/greeting';
 import { addDays, cancellingPeriodOn, classStatus, classesOn, toISODate } from '@/lib/schedule';
 import { spacing } from '@/theme';
+
+function formatDue(iso: string, now: Date) {
+  const due = new Date(iso);
+  const days = Math.round((new Date(due).setHours(0, 0, 0, 0) - new Date(now).setHours(0, 0, 0, 0)) / 86_400_000);
+  const time = due.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  if (days === 0) return `Today ${time}`;
+  if (days === 1) return `Tomorrow ${time}`;
+  return due.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+}
 
 export default function TodayScreen() {
   const { session } = useSession();
@@ -30,6 +40,13 @@ export default function TodayScreen() {
   const { data: records = [] } = useAttendance();
   const recordAttendance = useRecordAttendance();
   const pending = pendingCheckIns(now, schedule, records);
+  const { data: assessments = [] } = useAssessments();
+  const courseIds = new Set(schedule.courses.map((course) => course.id));
+  const upcoming = upcomingAssessments(
+    assessments.filter((item) => courseIds.has(item.course_id)),
+    now,
+    7,
+  );
 
   return (
     <Screen>
@@ -89,6 +106,23 @@ export default function TodayScreen() {
               </Text>
             )}
           </ListSection>
+          {upcoming.length > 0 ? (
+            <ListSection header="Coming up">
+              {upcoming.map((item) => {
+                const course = schedule.courses.find((c) => c.id === item.course_id);
+                return (
+                  <ListRow
+                    key={item.id}
+                    title={item.title}
+                    subtitle={course?.name}
+                    value={formatDue(item.due_at!, now)}
+                    chevron
+                    onPress={() => router.push({ pathname: '/assessment-form', params: { id: item.id } })}
+                  />
+                );
+              })}
+            </ListSection>
+          ) : null}
           {tomorrow.length > 0 ? (
             <ListSection header="Tomorrow">
               {tomorrow.map((occurrence) => (

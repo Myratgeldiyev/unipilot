@@ -8,12 +8,22 @@ import { HeaderButton } from '@/components/ui/header-button';
 import { ListRow, ListSection } from '@/components/ui/list';
 import { Screen } from '@/components/ui/screen';
 import { absenceCount } from '@/lib/attendance';
-import { useAttendance, useSchedule } from '@/lib/data';
+import { useAssessments, useAttendance, useGradeComponents, useSchedule } from '@/lib/data';
+import { courseGrade, parseLetterScale, semesterGpa } from '@/lib/grades';
 import { DEFAULT_COURSE_COLOR } from '@/theme';
 
 export default function CoursesScreen() {
   const { semester, courses, sessions, isLoading } = useSchedule();
   const { data: records = [] } = useAttendance();
+  const { data: components = [] } = useGradeComponents();
+  const { data: assessments = [] } = useAssessments();
+  const gpa = semesterGpa(
+    courses.map((course) => ({
+      credits: course.credits,
+      average: courseGrade(components.filter((c) => c.course_id === course.id), assessments).average,
+      scale: parseLetterScale(course.letter_scale),
+    })),
+  );
 
   return (
     <Screen>
@@ -36,6 +46,10 @@ export default function CoursesScreen() {
           <Button title="Add Course" onPress={() => router.push('/course-form')} />
         </View>
       ) : (
+        <>
+        <ListSection footer="Based on the work graded so far and each course's credits.">
+          <ListRow title="Projected GPA" value={gpa === null ? '—' : gpa.toFixed(2)} />
+        </ListSection>
         <ListSection header={semester.name}>
           {courses.map((course) => {
             const count = sessions.filter((session) => session.course_id === course.id).length;
@@ -59,6 +73,7 @@ export default function CoursesScreen() {
             );
           })}
         </ListSection>
+        </>
       )}
     </Screen>
   );

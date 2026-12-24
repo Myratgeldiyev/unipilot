@@ -1,13 +1,14 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ClassRow } from '@/components/class-row';
 import { SemesterPrompt } from '@/components/semester-prompt';
 import { HeaderButton } from '@/components/ui/header-button';
-import { ListSection } from '@/components/ui/list';
+import { ListRow, ListSection } from '@/components/ui/list';
 import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
-import { useSchedule } from '@/lib/data';
+import { useAssessments, useSchedule } from '@/lib/data';
 import { addDays, classesOn, periodsOn, startOfWeek, toISODate, weekDates } from '@/lib/schedule';
 import { spacing } from '@/theme';
 
@@ -19,6 +20,7 @@ function weekLabel(monday: Date) {
 
 export default function CalendarScreen() {
   const schedule = useSchedule();
+  const { data: assessments = [] } = useAssessments();
   const [anchor, setAnchor] = useState(() => startOfWeek(new Date()));
   const todayISO = toISODate(new Date());
   const isCurrentWeek = toISODate(anchor) === toISODate(startOfWeek(new Date()));
@@ -48,6 +50,7 @@ export default function CalendarScreen() {
       {weekDates(anchor).map((day) => {
         const iso = toISODate(day);
         const classes = classesOn(day, schedule);
+        const due = assessments.filter((item) => item.due_at && toISODate(new Date(item.due_at)) === iso);
         const periods = periodsOn(iso, schedule.periods);
         const header = `${day.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}${
           iso === todayISO ? ' · Today' : ''
@@ -55,9 +58,21 @@ export default function CalendarScreen() {
 
         return (
           <ListSection key={iso} header={header} footer={periods.map((period) => period.name).join(' · ') || undefined}>
+            {due.map((item) => (
+              <ListRow
+                key={item.id}
+                title={item.title}
+                subtitle={`${item.kind === 'exam' ? 'Exam' : 'Due'} · ${
+                  schedule.courses.find((course) => course.id === item.course_id)?.name ?? ''
+                }`}
+                value={new Date(item.due_at!).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
+                chevron
+                onPress={() => router.push({ pathname: '/assessment-form', params: { id: item.id } })}
+              />
+            ))}
             {classes.length > 0 ? (
               classes.map((occurrence) => <ClassRow key={occurrence.session.id} occurrence={occurrence} />)
-            ) : (
+            ) : due.length > 0 ? null : (
               <Text color="secondaryLabel" style={styles.none}>
                 No classes
               </Text>

@@ -2,6 +2,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 
 import type { AttendanceRecord } from './attendance';
 import type { TablesInsert, TablesUpdate } from './database.types';
+import { parseGradeTemplate, type Assessment, type GradeComponent } from './grades';
 import { queryClient } from './query-client';
 import type { Course, CourseSession, Semester, SemesterPeriod } from './schedule';
 import { supabase } from './supabase';
@@ -13,6 +14,8 @@ export const queryKeys = {
   courses: (semesterId: string) => ['courses', semesterId] as const,
   sessions: ['sessions'] as const,
   attendance: ['attendance'] as const,
+  components: ['grade_components'] as const,
+  assessments: ['assessments'] as const,
 };
 
 export async function currentUserId(): Promise<string> {
@@ -129,9 +132,24 @@ export function useSaveCourse() {
         return unwrap(await supabase.from('courses').update(update).eq('id', id).select().single());
       }
       const user_id = await currentUserId();
-      return unwrap(await supabase.from('courses').insert({ ...values, user_id }).select().single());
+      const course = unwrap(await supabase.from('courses').insert({ ...values, user_id }).select().single());
+
+      // Every new course starts with the user's grade template (Midterm 15%, Homework 15%, …).
+      const profile = unwrapMaybe(await supabase.from('profiles').select('grade_template').maybeSingle());
+      const template = parseGradeTemplate(profile?.grade_template);
+      if (template.length > 0) {
+        unwrapMaybe(
+          await supabase.from('grade_components').insert(
+            template.map((entry, position) => ({ ...entry, position, course_id: course.id, user_id })),
+          ),
+        );
+      }
+      return course;
     },
-    onSuccess: (course) => queryClient.invalidateQueries({ queryKey: queryKeys.courses(course.semester_id) }),
+    onSuccess: (course) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.courses(course.semester_id) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.components });
+    },
   });
 }
 
@@ -203,5 +221,70 @@ export function useClearAttendance() {
       unwrapMaybe(await supabase.from('attendance_records').delete().eq('id', id));
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.attendance }),
+  });
+}
+
+// ---- Grades ----
+
+export function useGradeComponents() {
+  return useQuery({
+    queryKey: queryKeys.components,
+    queryFn: async (): Promise<GradeComponent[]> =>
+      unwrap(await supabase.from('grade_components').select('*').order('position')),
+  });
+}
+
+export function useAssessments() {
+  return useQuery({
+    queryKey: queryKeys.assessments,
+    queryFn: async (): Promise<Assessment[]> =>
+      unwrap(await supabase.from('assessments').select('*').order('due_at', { nullsFirst: false })),
+  });
+}
+
+export type ComponentInput = Omit<TablesInsert<'grade_components'>, 'id' | 'user_id'>;
+
+export function useSaveComponent() {
+  return useMutation({
+    mutationFn: async ({ id, ...values }: ComponentInput & { id?: string }) => {
+      if (id) return unwrap(await supabase.from('grade_components').update(values).eq('id', id).select().single());
+      const user_id = await currentUserId();
+      return unwrap(await supabase.from('grade_components').insert({ ...values, user_id }).select().single());
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.components }),
+  });
+}
+
+export function useDeleteComponent() {
+  return useMutation({
+    mutationFn: async (id: string) => {
+      unwrapMaybe(await supabase.from('grade_components').delete().eq('id', id));
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.components });
+      queryClient.invalidateQueries({ queryKey: queryKeys.assessments });
+    },
+  });
+}
+
+export type AssessmentInput = Omit<TablesInsert<'assessments'>, 'id' | 'user_id' | 'created_at'>;
+
+export function useSaveAssessment() {
+  return useMutation({
+    mutationFn: async ({ id, ...values }: AssessmentInput & { id?: string }) => {
+      if (id) return unwrap(await supabase.from('assessments').update(values).eq('id', id).select().single());
+      const user_id = await currentUserId();
+      return unwrap(await supabase.from('assessments').insert({ ...values, user_id }).select().single());
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.assessments }),
+  });
+}
+
+export function useDeleteAssessment() {
+  return useMutation({
+    mutationFn: async (id: string) => {
+      unwrapMaybe(await supabase.from('assessments').delete().eq('id', id));
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.assessments }),
   });
 }

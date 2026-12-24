@@ -7,7 +7,22 @@ import { ListRow, ListSection } from '@/components/ui/list';
 import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
 import { absenceCount, attendanceLevel, attendanceMessage, type AttendanceRecord } from '@/lib/attendance';
-import { useAttendance, useClearAttendance, useRecordAttendance, useSchedule } from '@/lib/data';
+import {
+  useAssessments,
+  useAttendance,
+  useClearAttendance,
+  useGradeComponents,
+  useRecordAttendance,
+  useSchedule,
+} from '@/lib/data';
+import {
+  componentScore,
+  courseGrade,
+  formatScore,
+  letterFor,
+  parseLetterScale,
+  requiredScore,
+} from '@/lib/grades';
 import { formatTime, parseISODate, weekdayName } from '@/lib/schedule';
 
 const LEVEL_COLOR = { ok: 'label', warning: 'warning', danger: 'destructive', barred: 'destructive' } as const;
@@ -24,6 +39,8 @@ export default function CourseDetailScreen() {
   const { data: records = [] } = useAttendance();
   const recordAttendance = useRecordAttendance();
   const clearAttendance = useClearAttendance();
+  const { data: allComponents = [] } = useGradeComponents();
+  const { data: assessments = [] } = useAssessments();
 
   if (!course) {
     return (
@@ -42,6 +59,15 @@ export default function CourseDetailScreen() {
   const courseRecords = records.filter((record) => record.course_id === course.id);
   const absences = absenceCount(records, course.id);
   const level = attendanceLevel(absences, course.absence_limit);
+
+  const components = allComponents.filter((component) => component.course_id === course.id);
+  const grade = courseGrade(components, assessments);
+  const scale = parseLetterScale(course.letter_scale);
+  const remainingWeight = grade.totalWeight - grade.gradedWeight;
+  const targets = scale
+    .filter((entry) => entry.points > 0)
+    .map((entry) => ({ entry, requirement: requiredScore(grade, entry.min) }));
+  const outOfReach = targets.filter((target) => target.requirement.status === 'impossible');
 
   function editRecord(record: AttendanceRecord) {
     const onError = (error: Error) => Alert.alert('Could not update attendance', error.message);
@@ -73,6 +99,60 @@ export default function CourseDetailScreen() {
         <ListRow title="Credits" value={course.credits?.toString() ?? '—'} />
         <ListRow title="Absence limit" value={String(course.absence_limit)} />
       </ListSection>
+
+      <ListSection
+        header="Grades"
+        footer={
+          components.length > 0 && Math.abs(grade.totalWeight - 100) > 0.01
+            ? `Weights add up to ${formatScore(grade.totalWeight)}%, not 100%.`
+            : undefined
+        }>
+        <ListRow
+          title="Current grade"
+          subtitle={
+            grade.average === null
+              ? 'Nothing graded yet'
+              : `${formatScore(grade.gradedWeight)}% of the course graded`
+          }
+          value={grade.average === null ? '—' : `${formatScore(grade.average)} · ${letterFor(grade.average, scale).letter}`}
+        />
+        {components.map((component) => {
+          const score = componentScore(component, assessments);
+          return (
+            <ListRow
+              key={component.id}
+              title={component.name}
+              subtitle={`${formatScore(component.weight)}%`}
+              value={score === null ? '—' : formatScore(score)}
+              chevron
+              onPress={() => router.push({ pathname: '/courses/component', params: { id: component.id } })}
+            />
+          );
+        })}
+        <ListRow
+          title="Add Grade Part"
+          onPress={() => router.push({ pathname: '/component-form', params: { courseId: course.id } })}
+        />
+      </ListSection>
+
+      {grade.gradedWeight > 0 && remainingWeight > 0 ? (
+        <ListSection
+          header="What you need"
+          footer={`Average needed on the remaining ${formatScore(remainingWeight)}% of the course.`}>
+          {targets
+            .filter((target) => target.requirement.status !== 'impossible')
+            .map(({ entry, requirement }) => (
+              <ListRow
+                key={entry.letter}
+                title={entry.letter}
+                value={requirement.status === 'possible' ? formatScore(Math.ceil(requirement.score * 10) / 10) : 'Secured'}
+              />
+            ))}
+          {outOfReach.length > 0 ? (
+            <ListRow title="Out of reach" value={outOfReach.map((target) => target.entry.letter).join(', ')} />
+          ) : null}
+        </ListSection>
+      ) : null}
 
       <ListSection header="Attendance" footer={attendanceMessage(absences, course.absence_limit)}>
         <ListRow
