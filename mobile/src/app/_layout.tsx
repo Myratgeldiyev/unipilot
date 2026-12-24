@@ -4,7 +4,8 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
 import { SessionProvider, useSession } from '@/lib/auth';
-import { useNavigationTheme } from '@/theme';
+import { QueryProvider } from '@/lib/query-client';
+import { typography, useColors, useNavigationTheme } from '@/theme';
 import { ThemePreferenceProvider } from '@/theme/appearance';
 
 SplashScreen.preventAutoHideAsync();
@@ -12,9 +13,11 @@ SplashScreen.preventAutoHideAsync();
 export default function RootLayout() {
   return (
     <ThemePreferenceProvider>
-      <SessionProvider>
-        <RootNavigator />
-      </SessionProvider>
+      <QueryProvider>
+        <SessionProvider>
+          <RootNavigator />
+        </SessionProvider>
+      </QueryProvider>
     </ThemePreferenceProvider>
   );
 }
@@ -22,6 +25,7 @@ export default function RootLayout() {
 function RootNavigator() {
   const { session, isLoading } = useSession();
   const navigationTheme = useNavigationTheme();
+  const colors = useColors();
 
   useEffect(() => {
     if (!isLoading) SplashScreen.hideAsync();
@@ -30,12 +34,25 @@ function RootNavigator() {
   // Keep the splash screen up until we know whether a session exists.
   if (isLoading) return null;
 
+  const modal = {
+    presentation: 'modal',
+    headerShown: true,
+    headerShadowVisible: false,
+    headerStyle: { backgroundColor: colors.background },
+    headerTitleStyle: { ...typography.headline, color: colors.label },
+    headerTintColor: colors.tint,
+    contentStyle: { backgroundColor: colors.background },
+  } as const;
+
   return (
     <ThemeProvider value={navigationTheme}>
       <StatusBar style="auto" />
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Protected guard={!!session}>
           <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="semester-form" options={modal} />
+          <Stack.Screen name="course-form" options={modal} />
+          <Stack.Screen name="session-form" options={modal} />
         </Stack.Protected>
         <Stack.Protected guard={!session}>
           <Stack.Screen name="(auth)" />

@@ -1,6 +1,7 @@
 import type { Session } from '@supabase/supabase-js';
 import { createContext, use, useEffect, useState, type PropsWithChildren } from 'react';
 
+import { clearQueryCache } from './query-client';
 import { supabase } from './supabase';
 
 const SessionContext = createContext<{ session: Session | null; isLoading: boolean } | null>(null);
@@ -15,7 +16,9 @@ export function SessionProvider({ children }: PropsWithChildren) {
       setIsLoading(false);
     });
 
-    const { data } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    const { data } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      // Never show one account's cached data to the next one.
+      if (event === 'SIGNED_OUT') clearQueryCache();
       setSession(nextSession);
     });
     return () => data.subscription.unsubscribe();

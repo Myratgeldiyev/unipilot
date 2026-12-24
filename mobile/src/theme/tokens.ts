@@ -33,6 +33,22 @@ export const palette = {
 
 export type Colors = { [K in keyof typeof palette.light]: string };
 
+// Courses get an iOS system color so they can be told apart in Today and Calendar.
+export const COURSE_COLORS = [
+  { name: 'Red', hex: '#FF3B30' },
+  { name: 'Orange', hex: '#FF9500' },
+  { name: 'Yellow', hex: '#FFCC00' },
+  { name: 'Green', hex: '#34C759' },
+  { name: 'Mint', hex: '#00C7BE' },
+  { name: 'Teal', hex: '#30B0C7' },
+  { name: 'Blue', hex: '#007AFF' },
+  { name: 'Indigo', hex: '#5856D6' },
+  { name: 'Purple', hex: '#AF52DE' },
+  { name: 'Pink', hex: '#FF2D55' },
+] as const;
+
+export const DEFAULT_COURSE_COLOR = COURSE_COLORS[6].hex;
+
 // Apple's Dynamic Type sizes at the default ("Large") setting.
 export const typography = {
   largeTitle: { fontSize: 34, lineHeight: 41, fontWeight: '700' },

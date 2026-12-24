@@ -1,0 +1,169 @@
+import { useMutation, useQuery } from '@tanstack/react-query';
+
+import type { TablesInsert, TablesUpdate } from './database.types';
+import { queryClient } from './query-client';
+import type { Course, CourseSession, Semester, SemesterPeriod } from './schedule';
+import { supabase } from './supabase';
+
+export const queryKeys = {
+  profile: ['profile'] as const,
+  activeSemester: ['semester', 'active'] as const,
+  periods: (semesterId: string) => ['periods', semesterId] as const,
+  courses: (semesterId: string) => ['courses', semesterId] as const,
+  sessions: ['sessions'] as const,
+};
+
+async function currentUserId(): Promise<string> {
+  const { data } = await supabase.auth.getSession();
+  const id = data.session?.user.id;
+  if (!id) throw new Error('You are signed out. Sign in again to save changes.');
+  return id;
+}
+
+type Result<T> = { data: T; error: { message: string } | null };
+
+/** A row or list that must exist. */
+function unwrap<T>({ data, error }: Result<T>): NonNullable<T> {
+  if (error) throw new Error(error.message);
+  if (data === null || data === undefined) throw new Error('The server returned no data.');
+  return data;
+}
+
+/** A row that may legitimately be missing. */
+function unwrapMaybe<T>({ data, error }: Result<T>): T {
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+// ---- Reads ----
+
+export function useProfile() {
+  return useQuery({
+    queryKey: queryKeys.profile,
+    queryFn: async () => unwrap(await supabase.from('profiles').select('*').single()),
+  });
+}
+
+export function useActiveSemester() {
+  return useQuery({
+    queryKey: queryKeys.activeSemester,
+    queryFn: async (): Promise<Semester | null> =>
+      unwrapMaybe(await supabase.from('semesters').select('*').is('archived_at', null).maybeSingle()),
+  });
+}
+
+export function usePeriods(semesterId: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.periods(semesterId ?? ''),
+    enabled: !!semesterId,
+    queryFn: async (): Promise<SemesterPeriod[]> =>
+      unwrap(
+        await supabase.from('semester_periods').select('*').eq('semester_id', semesterId!).order('start_date'),
+      ),
+  });
+}
+
+export function useCourses(semesterId: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.courses(semesterId ?? ''),
+    enabled: !!semesterId,
+    queryFn: async (): Promise<Course[]> =>
+      unwrap(await supabase.from('courses').select('*').eq('semester_id', semesterId!).order('name')),
+  });
+}
+
+export function useSessions() {
+  return useQuery({
+    queryKey: queryKeys.sessions,
+    queryFn: async (): Promise<CourseSession[]> =>
+      unwrap(await supabase.from('course_sessions').select('*').order('weekday').order('start_time')),
+  });
+}
+
+/** Everything the Today and Calendar screens need, scoped to the active semester. */
+export function useSchedule() {
+  const semesterQuery = useActiveSemester();
+  const semester = semesterQuery.data ?? null;
+  const periodsQuery = usePeriods(semester?.id);
+  const coursesQuery = useCourses(semester?.id);
+  const sessionsQuery = useSessions();
+
+  const courses = coursesQuery.data ?? [];
+  const courseIds = new Set(courses.map((course) => course.id));
+
+  return {
+    semester,
+    periods: periodsQuery.data ?? [],
+    courses,
+    sessions: (sessionsQuery.data ?? []).filter((session) => courseIds.has(session.course_id)),
+    isLoading: semesterQuery.isLoading || (!!semester && (coursesQuery.isLoading || sessionsQuery.isLoading)),
+    error: semesterQuery.error ?? coursesQuery.error ?? sessionsQuery.error ?? periodsQuery.error,
+    refetch: () => Promise.all([semesterQuery.refetch(), periodsQuery.refetch(), coursesQuery.refetch(), sessionsQuery.refetch()]),
+  };
+}
+
+// ---- Writes ----
+
+type SemesterInput = Pick<TablesInsert<'semesters'>, 'name' | 'start_date' | 'end_date'>;
+
+export function useSaveSemester() {
+  return useMutation({
+    mutationFn: async ({ id, ...values }: SemesterInput & { id?: string }) => {
+      if (id) return unwrap(await supabase.from('semesters').update(values).eq('id', id).select().single());
+      const user_id = await currentUserId();
+      return unwrap(await supabase.from('semesters').insert({ ...values, user_id }).select().single());
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.activeSemester }),
+  });
+}
+
+export type CourseInput = Omit<TablesInsert<'courses'>, 'id' | 'user_id' | 'created_at' | 'letter_scale'>;
+
+export function useSaveCourse() {
+  return useMutation({
+    mutationFn: async ({ id, ...values }: CourseInput & { id?: string }) => {
+      if (id) {
+        const update: TablesUpdate<'courses'> = values;
+        return unwrap(await supabase.from('courses').update(update).eq('id', id).select().single());
+      }
+      const user_id = await currentUserId();
+      return unwrap(await supabase.from('courses').insert({ ...values, user_id }).select().single());
+    },
+    onSuccess: (course) => queryClient.invalidateQueries({ queryKey: queryKeys.courses(course.semester_id) }),
+  });
+}
+
+export function useDeleteCourse() {
+  return useMutation({
+    mutationFn: async (course: Course) => {
+      unwrapMaybe(await supabase.from('courses').delete().eq('id', course.id));
+      return course;
+    },
+    onSuccess: (course) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.courses(course.semester_id) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.sessions });
+    },
+  });
+}
+
+export type SessionInput = Omit<TablesInsert<'course_sessions'>, 'id' | 'user_id'>;
+
+export function useSaveSession() {
+  return useMutation({
+    mutationFn: async ({ id, ...values }: SessionInput & { id?: string }) => {
+      if (id) return unwrap(await supabase.from('course_sessions').update(values).eq('id', id).select().single());
+      const user_id = await currentUserId();
+      return unwrap(await supabase.from('course_sessions').insert({ ...values, user_id }).select().single());
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.sessions }),
+  });
+}
+
+export function useDeleteSession() {
+  return useMutation({
+    mutationFn: async (id: string) => {
+      unwrapMaybe(await supabase.from('course_sessions').delete().eq('id', id));
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.sessions }),
+  });
+}

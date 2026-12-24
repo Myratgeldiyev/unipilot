@@ -1,14 +1,72 @@
+import { router, Stack } from 'expo-router';
+import { StyleSheet, View } from 'react-native';
+
+import { SemesterPrompt } from '@/components/semester-prompt';
+import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
+import { HeaderButton } from '@/components/ui/header-button';
+import { ListRow, ListSection } from '@/components/ui/list';
 import { Screen } from '@/components/ui/screen';
+import { useSchedule } from '@/lib/data';
+import { DEFAULT_COURSE_COLOR } from '@/theme';
 
 export default function CoursesScreen() {
+  const { semester, courses, sessions, isLoading } = useSchedule();
+
   return (
     <Screen>
-      <EmptyState
-        symbol={{ ios: 'books.vertical', android: 'menu_book', web: 'menu_book' }}
-        title="No courses yet"
-        message="Your courses will show up here with attendance, grades, homework and files."
+      <Stack.Screen
+        options={{
+          headerRight: semester
+            ? () => <HeaderButton title="Add" bold onPress={() => router.push('/course-form')} />
+            : undefined,
+        }}
       />
+      {isLoading ? null : !semester ? (
+        <SemesterPrompt />
+      ) : courses.length === 0 ? (
+        <View style={styles.empty}>
+          <EmptyState
+            symbol={{ ios: 'books.vertical', android: 'menu_book', web: 'menu_book' }}
+            title="No courses yet"
+            message="Add each course you take this semester, then its weekly class times."
+          />
+          <Button title="Add Course" onPress={() => router.push('/course-form')} />
+        </View>
+      ) : (
+        <ListSection header={semester.name}>
+          {courses.map((course) => {
+            const count = sessions.filter((session) => session.course_id === course.id).length;
+            const subtitle = [
+              course.code,
+              count === 0 ? 'No class times yet' : `${count} class${count === 1 ? '' : 'es'} a week`,
+            ]
+              .filter(Boolean)
+              .join(' · ');
+            return (
+              <ListRow
+                key={course.id}
+                title={course.name}
+                subtitle={subtitle}
+                leading={<View style={[styles.dot, { backgroundColor: course.color ?? DEFAULT_COURSE_COLOR }]} />}
+                chevron
+                onPress={() => router.push({ pathname: '/courses/[id]', params: { id: course.id } })}
+              />
+            );
+          })}
+        </ListSection>
+      )}
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  empty: {
+    gap: 16,
+  },
+  dot: {
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+  },
+});

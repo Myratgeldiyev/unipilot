@@ -1,9 +1,12 @@
+import { router } from 'expo-router';
 import { Alert, StyleSheet, View } from 'react-native';
 
 import { ListRow, ListSection } from '@/components/ui/list';
 import { Screen } from '@/components/ui/screen';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { displayNameOf, signOut, useSession } from '@/lib/auth';
+import { useActiveSemester } from '@/lib/data';
+import { parseISODate } from '@/lib/schedule';
 import { radius, spacing, useColors } from '@/theme';
 import { useThemePreference, type ThemePreference } from '@/theme/appearance';
 
@@ -13,9 +16,14 @@ const THEME_OPTIONS = [
   { value: 'dark', label: 'Dark' },
 ] as const satisfies readonly { value: ThemePreference; label: string }[];
 
+function formatDate(iso: string) {
+  return parseISODate(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
 export default function ProfileScreen() {
   const { session } = useSession();
   const { preference, setPreference } = useThemePreference();
+  const { data: semester } = useActiveSemester();
   const colors = useColors();
 
   function confirmSignOut() {
@@ -30,6 +38,19 @@ export default function ProfileScreen() {
       <ListSection header="Account">
         <ListRow title="Name" value={displayNameOf(session) ?? '—'} />
         <ListRow title="Email" value={session?.user.email ?? '—'} />
+      </ListSection>
+
+      <ListSection header="Semester">
+        {semester ? (
+          <ListRow
+            title={semester.name}
+            subtitle={`${formatDate(semester.start_date)} – ${formatDate(semester.end_date)}`}
+            chevron
+            onPress={() => router.push('/semester-form')}
+          />
+        ) : (
+          <ListRow title="Set Up Semester" chevron onPress={() => router.push('/semester-form')} />
+        )}
       </ListSection>
 
       <ListSection header="Appearance" footer="System follows your iPhone's light or dark setting.">

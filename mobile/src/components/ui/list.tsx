@@ -1,7 +1,8 @@
+import { SymbolView } from 'expo-symbols';
 import { Children, Fragment, type PropsWithChildren, type ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 
-import { radius, spacing, useColors } from '@/theme';
+import { radius, spacing, typography, useColors } from '@/theme';
 
 import { Text } from './text';
 
@@ -43,24 +44,53 @@ export function ListSection({ header, footer, children }: ListSectionProps) {
 
 type ListRowProps = {
   title: string;
+  subtitle?: string;
   value?: string;
+  leading?: ReactNode;
   accessory?: ReactNode;
+  chevron?: boolean;
   destructive?: boolean;
   onPress?: () => void;
 };
 
-export function ListRow({ title, value, accessory, destructive, onPress }: ListRowProps) {
+export function ListRow({
+  title,
+  subtitle,
+  value,
+  leading,
+  accessory,
+  chevron,
+  destructive,
+  onPress,
+}: ListRowProps) {
+  const colors = useColors();
   const content = (
     <View style={styles.row}>
-      <Text color={destructive ? 'destructive' : 'label'} style={styles.title}>
-        {title}
-      </Text>
+      {leading}
+      <View style={subtitle ? styles.stacked : styles.title}>
+        <Text color={destructive ? 'destructive' : 'label'} numberOfLines={1}>
+          {title}
+        </Text>
+        {subtitle ? (
+          <Text variant="subheadline" color="secondaryLabel" numberOfLines={1}>
+            {subtitle}
+          </Text>
+        ) : null}
+      </View>
       {value ? (
         <Text color="secondaryLabel" numberOfLines={1} style={styles.value}>
           {value}
         </Text>
       ) : null}
       {accessory}
+      {chevron ? (
+        <SymbolView
+          name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }}
+          size={14}
+          weight="semibold"
+          tintColor={colors.tertiaryLabel}
+        />
+      ) : null}
     </View>
   );
 
@@ -73,7 +103,31 @@ export function ListRow({ title, value, accessory, destructive, onPress }: ListR
   );
 }
 
+type ListInputRowProps = TextInputProps & { title: string };
+
+// Settings-style row: label on the left, editable value on the right.
+export function ListInputRow({ title, style, ...rest }: ListInputRowProps) {
+  const colors = useColors();
+  return (
+    <View style={styles.row}>
+      <Text style={styles.title}>{title}</Text>
+      <TextInput
+        accessibilityLabel={title}
+        placeholderTextColor={colors.tertiaryLabel}
+        selectionColor={colors.tint}
+        style={[typography.body, styles.input, { color: colors.label }, style]}
+        {...rest}
+      />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  input: {
+    flex: 1,
+    textAlign: 'right',
+    paddingVertical: 0,
+  },
   section: {
     gap: spacing.sm,
   },
@@ -98,6 +152,10 @@ const styles = StyleSheet.create({
   },
   title: {
     flexShrink: 0,
+  },
+  stacked: {
+    flex: 1,
+    gap: 2,
   },
   value: {
     flex: 1,
