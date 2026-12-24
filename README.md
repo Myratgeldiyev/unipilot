@@ -1,0 +1,8 @@
+# UniPilot
+
+An AI-powered university assistant: schedule, attendance, exams, grades and course files, with a Claude-based assistant on top.
+
+- Product spec: [docs/SPEC.md](docs/SPEC.md)
+- Phase plan: [docs/PLAN.md](docs/PLAN.md)
+
+Monorepo: `mobile/` (Expo, React Native) · `backend/` (FastAPI) · `docs/`
