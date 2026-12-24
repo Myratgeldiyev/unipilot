@@ -93,6 +93,16 @@ export default function CourseDetailScreen() {
           ),
         }}
       />
+      <ListSection>
+        <ListRow
+          title="Import from Syllabus"
+          chevron
+          onPress={() =>
+            router.push({ pathname: '/import-document', params: { kind: 'syllabus', courseId: course.id } })
+          }
+        />
+      </ListSection>
+
       <ListSection header="Details">
         {course.code ? <ListRow title="Code" value={course.code} /> : null}
         {course.instructor ? <ListRow title="Instructor" value={course.instructor} /> : null}

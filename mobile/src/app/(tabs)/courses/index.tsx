@@ -32,6 +32,14 @@ export default function CoursesScreen() {
           headerRight: semester
             ? () => <HeaderButton title="Add" bold onPress={() => router.push('/course-form')} />
             : undefined,
+          headerLeft: semester
+            ? () => (
+                <HeaderButton
+                  title="Import"
+                  onPress={() => router.push({ pathname: '/import-document', params: { kind: 'schedule' } })}
+                />
+              )
+            : undefined,
         }}
       />
       {isLoading ? null : !semester ? (
@@ -43,7 +51,11 @@ export default function CoursesScreen() {
             title="No courses yet"
             message="Add each course you take this semester, then its weekly class times."
           />
-          <Button title="Add Course" onPress={() => router.push('/course-form')} />
+          <Button
+            title="Import Schedule"
+            onPress={() => router.push({ pathname: '/import-document', params: { kind: 'schedule' } })}
+          />
+          <Button title="Add Course Manually" variant="plain" onPress={() => router.push('/course-form')} />
         </View>
       ) : (
         <>

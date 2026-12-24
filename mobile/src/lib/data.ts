@@ -28,14 +28,14 @@ export async function currentUserId(): Promise<string> {
 type Result<T> = { data: T; error: { message: string } | null };
 
 /** A row or list that must exist. */
-function unwrap<T>({ data, error }: Result<T>): NonNullable<T> {
+export function unwrap<T>({ data, error }: Result<T>): NonNullable<T> {
   if (error) throw new Error(error.message);
   if (data === null || data === undefined) throw new Error('The server returned no data.');
   return data;
 }
 
 /** A row that may legitimately be missing. */
-function unwrapMaybe<T>({ data, error }: Result<T>): T {
+export function unwrapMaybe<T>({ data, error }: Result<T>): T {
   if (error) throw new Error(error.message);
   return data;
 }
@@ -124,6 +124,23 @@ export function useSaveSemester() {
 
 export type CourseInput = Omit<TablesInsert<'courses'>, 'id' | 'user_id' | 'created_at' | 'letter_scale'>;
 
+/** Insert a course and give it the user's grade template (Midterm 15%, Homework 15%, …). */
+export async function createCourse(values: CourseInput): Promise<Course> {
+  const user_id = await currentUserId();
+  const course = unwrap(await supabase.from('courses').insert({ ...values, user_id }).select().single());
+
+  const profile = unwrapMaybe(await supabase.from('profiles').select('grade_template').maybeSingle());
+  const template = parseGradeTemplate(profile?.grade_template);
+  if (template.length > 0) {
+    unwrapMaybe(
+      await supabase.from('grade_components').insert(
+        template.map((entry, position) => ({ ...entry, position, course_id: course.id, user_id })),
+      ),
+    );
+  }
+  return course;
+}
+
 export function useSaveCourse() {
   return useMutation({
     mutationFn: async ({ id, ...values }: CourseInput & { id?: string }) => {
@@ -131,20 +148,7 @@ export function useSaveCourse() {
         const update: TablesUpdate<'courses'> = values;
         return unwrap(await supabase.from('courses').update(update).eq('id', id).select().single());
       }
-      const user_id = await currentUserId();
-      const course = unwrap(await supabase.from('courses').insert({ ...values, user_id }).select().single());
-
-      // Every new course starts with the user's grade template (Midterm 15%, Homework 15%, …).
-      const profile = unwrapMaybe(await supabase.from('profiles').select('grade_template').maybeSingle());
-      const template = parseGradeTemplate(profile?.grade_template);
-      if (template.length > 0) {
-        unwrapMaybe(
-          await supabase.from('grade_components').insert(
-            template.map((entry, position) => ({ ...entry, position, course_id: course.id, user_id })),
-          ),
-        );
-      }
-      return course;
+      return createCourse(values);
     },
     onSuccess: (course) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.courses(course.semester_id) });

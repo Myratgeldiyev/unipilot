@@ -20,3 +20,9 @@ Choices made while the user was away (2026-12-25, overnight run). Each one is ea
 | 14 | 5 | A part's score = average of its graded items (as % of each item's max). With no items, the score typed on the part is used — so a single midterm can be entered either way | Keeps one model for homework lists and one-off exams |
 | 15 | 5 | "Projected GPA" uses the average of graded work so far in each course with credits; "What you need" assumes the same average on all remaining parts | Simple, explainable projections; refine later |
 | 16 | 5 | Editing the grade template and the default letter scale from Profile is not built yet (both live in the database with the agreed defaults) | Time; per-course editing covers the immediate need |
+| 17 | 3 | Documents are read by Claude Sonnet 5.5 with structured output (validated Pydantic schemas); refusals fall back to another model automatically (server-side fallback) | User chose "Haiku for simple, Sonnet for hard"; reading documents is the hard, rare case |
+| 18 | 3 | The backend checks the user's Supabase access token and writes usage rows with that same token, so it needs no Supabase secret key yet | Smaller blast radius; RLS still applies to everything the backend writes |
+| 19 | 3 | Every Claude call is logged to `ai_usage` (model, tokens, USD cost) for the spend tracker | Budget is ~$5–15/month |
+| 20 | 3 | Imports never save directly: the user reviews a list with switches, then taps Save. Existing courses are matched by code, then name; only missing class times are added | AI can misread; duplicates are worse than a skipped row |
+| 21 | 3 | A syllabus replaces the course's grade parts only when its weights add up to 100% (and the user leaves the switch on) | Protects a correct setup from a partial reading |
+| 22 | 3 | Railway deploy is prepared (`backend/railway.json`) but not run: there is no Anthropic API key yet, and Railway costs money | Deploy together in the morning once the key exists |

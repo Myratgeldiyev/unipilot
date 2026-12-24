@@ -12,9 +12,13 @@ export function SemesterPrompt() {
       <EmptyState
         symbol={{ ios: 'graduationcap', android: 'school', web: 'school' }}
         title="Set up your semester"
-        message="Add your semester dates first. Then add your courses and their weekly class times."
+        message="Import your university's academic calendar, or enter the semester dates yourself."
       />
-      <Button title="Set Up Semester" onPress={() => router.push('/semester-form')} />
+      <Button
+        title="Import Academic Calendar"
+        onPress={() => router.push({ pathname: '/import-document', params: { kind: 'academic_calendar' } })}
+      />
+      <Button title="Enter Dates Manually" variant="plain" onPress={() => router.push('/semester-form')} />
     </View>
   );
 }

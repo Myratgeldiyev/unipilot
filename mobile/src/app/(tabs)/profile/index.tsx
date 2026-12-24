@@ -62,6 +62,11 @@ export default function ProfileScreen() {
         ) : (
           <ListRow title="Set Up Semester" chevron onPress={() => router.push('/semester-form')} />
         )}
+        <ListRow
+          title="Import Academic Calendar"
+          chevron
+          onPress={() => router.push({ pathname: '/import-document', params: { kind: 'academic_calendar' } })}
+        />
       </ListSection>
 
       <ListSection
