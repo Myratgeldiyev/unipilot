@@ -46,3 +46,4 @@ Choices made while the user was away (2026-12-25, overnight run). Each one is ea
 | 40 | 10 | "Start New Semester" archives the current one (its data stays in the database, hidden from the app) and opens the new-semester form | Spec: only the current semester is tracked, old ones are archived |
 | 41 | 10 | Letter scale presets: AA–FF (Turkish) and A–F with +/− (US); a course with no scale of its own uses the default from Profile | Spec: scale adjustable per course |
 | 42 | 10 | Pull to refresh on every tab; a notice appears when the server can't be reached and saved data is shown | Offline-friendly behavior |
+| 43 | 10 | Every table's `user_id` now defaults to the signed-in user (`auth.uid()`); RLS still checks it | An end-to-end run against the real database showed the assistant's add tools failing (403) because the original tables had no default |
