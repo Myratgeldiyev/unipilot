@@ -16,9 +16,9 @@ Planın 10 aşamasının hepsinin çekirdeği yazıldı, test edildi ve GitHub'a
 | 7 Sohbet asistanı (araçlar, onay, geri al, kaynak, hafıza) | ✅ kod hazır — **API anahtarı bekliyor** |
 | 8 Sınav çalışma planı (takvime eklenir) | ✅ kod hazır — **API anahtarı bekliyor** |
 | 9 Proaktif koç (sabah özeti, sınav/teslim uyarıları, sessiz saatler, günlük not) | ✅ |
-| 10 Cilalama | kısmen — yeni dönem, harf skalası, not şablonu, yenileme eklendi; ikon ve TestFlight bekliyor |
+| 10 Cilalama | kısmen — yeni dönem, harf skalası, not şablonu, yenileme, uygulama ikonu eklendi; TestFlight bekliyor |
 
-Testler: mobil 83, backend 43 — hepsi geçiyor. Veritabanı güvenliği (RLS) gerçek Supabase üzerinde iki sahte kullanıcıyla doğrulandı.
+Testler: mobil 83, backend 43 — hepsi geçiyor. Veritabanı güvenliği (RLS) gerçek Supabase üzerinde doğrulandı. Ayrıca geçici bir test kullanıcısıyla gerçek veritabanı + backend üzerinde uçtan uca test yapıldı (uygulamanın sorguları 19/19, asistanın araçları 16/17 — tek hata testin kendi varsayımıydı); bu test bir gerçek hata buldu ve düzeltildi (karar #43). Test kullanıcısı silindi, veritabanı boş.
 
 Gece verdiğim tüm kararlar: [DECISIONS.md](DECISIONS.md) — beğenmediğini söyle, değiştiririz.
 
@@ -63,7 +63,6 @@ Gece verdiğim tüm kararlar: [DECISIONS.md](DECISIONS.md) — beğenmediğini s
 ## Bilinen eksikler
 
 - iOS paylaş menüsü ("Share to UniPilot") — development build gerekiyor → Apple hesabı
-- Uygulama ikonu hâlâ Expo'nun varsayılanı
 - Uzaktan push bildirimleri ve TestFlight — Apple hesabı
 - Dosya araması anahtar kelime tabanlı (embedding yok, karar #23)
 - Çevrimdışıyken kayıt yapılamıyor, sadece okunuyor (karar #2)
